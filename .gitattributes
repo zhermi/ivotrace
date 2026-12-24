@@ -1,0 +1,6 @@
+# Normalize line endings so file hashes and line numbers are identical on every OS.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+# Corpus files with a deliberate legacy encoding must stay byte-for-byte.
+corpus/**/*.cp1252.sql -text
