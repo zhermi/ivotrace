@@ -1,0 +1,275 @@
+<mxfile host="drawio" version="24.7.17">
+  <diagram id="ivotrace-architecture" name="Technical architecture (0.1)">
+    <mxGraphModel dx="1880" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1890" pageHeight="970" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="IvoTrace 0.1: technical architecture (SQL engine)" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;fontColor=#1b2a3a;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1000" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Static analysis of source code only. No network access, no telemetry, never connects to production data." style="text;html=1;fontSize=13;align=left;verticalAlign=middle;fontColor=#5b6773;" vertex="1" parent="1">
+          <mxGeometry x="20" y="44" width="1000" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Containers ============ -->
+        <mxCell id="c_cli" value="Interface: CLI (cli.py, command ivotrace)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="260" y="90" width="820" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="c_in" value="Inputs" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="20" y="240" width="200" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="c_engine" value="Scan engine" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#e1f0f3;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="260" y="240" width="820" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sql" value="SQL parser (parsers/sql/)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="280" y="460" width="785" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="c_graph" value="Provenance graph (graph/)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="240" width="240" height="470" as="geometry" />
+        </mxCell>
+        <mxCell id="c_analysis" value="Analysis (analysis/)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="240" width="220" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="c_export" value="Export (export/)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="460" width="220" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="c_out" value="Outputs" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1660" y="240" width="200" height="470" as="geometry" />
+        </mxCell>
+        <mxCell id="c_quality" value="Quality and tooling" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="20" y="790" width="1840" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- ============ CLI ============ -->
+        <mxCell id="cli_scan" value="&lt;b&gt;ivotrace scan&lt;/b&gt;&lt;br&gt;--dialect, --schema,&lt;br&gt;--include, --exclude, -o" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="275" y="125" width="150" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="cli_cov" value="&lt;b&gt;ivotrace coverage&lt;/b&gt;&lt;br&gt;what was not analyzed,&lt;br&gt;with file and line" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="440" y="125" width="150" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="cli_imp" value="&lt;b&gt;ivotrace impact&lt;/b&gt;&lt;br&gt;--table / --column,&lt;br&gt;upstream / downstream" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="605" y="125" width="150" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="cli_exp" value="&lt;b&gt;ivotrace export&lt;/b&gt;&lt;br&gt;openlineage, html, json" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="770" y="125" width="150" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="cli_note" value="coverage, impact and export read lineage.json.&lt;br&gt;Exit codes: 0 ok, 1 usage, 2 analysis." style="text;html=1;whiteSpace=wrap;fontSize=10;align=left;verticalAlign=middle;fontColor=#1b2a3a;" vertex="1" parent="1">
+          <mxGeometry x="930" y="120" width="145" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Inputs ============ -->
+        <mxCell id="in_sql" value="&lt;b&gt;SQL scripts&lt;/b&gt;&lt;br&gt;*.sql, *.ddl, *.dml&lt;br&gt;UTF-8, cp1252 or latin-1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="35" y="280" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="in_cat" value="&lt;b&gt;Catalog (optional)&lt;/b&gt;&lt;br&gt;schema.yaml / schema.json" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="35" y="355" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="in_git" value="&lt;b&gt;Git working tree&lt;/b&gt;&lt;br&gt;commit and dirty flag" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="35" y="415" width="170" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Scan engine ============ -->
+        <mxCell id="scanner" value="&lt;b&gt;scanner.py&lt;/b&gt;&lt;br&gt;1. discover files (include / exclude globs)&lt;br&gt;2. decode, normalize line endings&lt;br&gt;3. parse each file with its parser&lt;br&gt;4. fixpoint: parse again with the tables defined in other files (max 6 passes)&lt;br&gt;5. merge_fragments&lt;br&gt;6. metadata: file hashes, git revision, timestamp" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;spacingRight=6;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="280" y="280" width="300" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="registry" value="&lt;b&gt;parsers/registry.py&lt;/b&gt;&lt;br&gt;load_parsers(), parser_for(file name)&lt;br&gt;built-in SqlParser + entry points" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="620" y="280" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="base" value="&lt;b&gt;parsers/base.py&lt;/b&gt;&lt;br&gt;Parser protocol, ParseContext,&lt;br&gt;ParseResult (fragment + definitions)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="620" y="360" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="plugins" value="&lt;b&gt;Third-party parser plugins&lt;/b&gt;&lt;br&gt;entry point group&lt;br&gt;ivotrace.parsers&lt;br&gt;&lt;br&gt;example: docs/examples/&lt;br&gt;mapping_parser.py" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;dashed=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="900" y="280" width="165" height="150" as="geometry" />
+        </mxCell>
+
+        <!-- ============ SQL parser ============ -->
+        <mxCell id="sqlp" value="&lt;b&gt;SqlParser&lt;/b&gt; (__init__.py): loop over statements, recovery from parse errors, coverage entries, catalog updated statement by statement" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1f0f3;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="300" y="495" width="745" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="split" value="&lt;b&gt;splitter.py&lt;/b&gt;&lt;br&gt;statements, GO and / batches,&lt;br&gt;procedural blocks" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="300" y="550" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="sqlglot" value="&lt;b&gt;sqlglot 30&lt;/b&gt; (library)&lt;br&gt;tokenizer and parser&lt;br&gt;per dialect" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#eeeeee;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="490" y="550" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="lin" value="&lt;b&gt;lineage.py&lt;/b&gt;&lt;br&gt;StatementAnalyzer: column lineage of one statement" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="680" y="550" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="dial" value="&lt;b&gt;dialects.py&lt;/b&gt;&lt;br&gt;dialect names, identifier case folding, dataset ids" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="870" y="550" width="175" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="scope" value="&lt;b&gt;resolve/scope.py&lt;/b&gt;&lt;br&gt;scopes: aliases, CTEs, subqueries, SELECT *" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="680" y="640" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="cat" value="&lt;b&gt;resolve/catalog.py&lt;/b&gt;&lt;br&gt;table schemas: user catalog first, then definitions found in code" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#0a6e8a;" vertex="1" parent="1">
+          <mxGeometry x="870" y="640" width="175" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="sqlnote" value="&lt;b&gt;Explicit coverage.&lt;/b&gt; An unsupported construct gives an unknown edge and a coverage entry with file and line. IvoTrace never guesses lineage silently." style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fillColor=#fff2cc;strokeColor=#a8741a;" vertex="1" parent="1">
+          <mxGeometry x="300" y="640" width="360" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Graph ============ -->
+        <mxCell id="g_model" value="&lt;b&gt;model.py&lt;/b&gt; (pydantic v2)&lt;br&gt;datasets, columns, transformations, edges, coverage, metadata" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="280" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="g_ids" value="&lt;b&gt;ids.py&lt;/b&gt;&lt;br&gt;stable ids (sha256)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="365" width="210" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g_frag" value="&lt;b&gt;fragment.py&lt;/b&gt;&lt;br&gt;merge_fragments, canonicalize (fixed sort order)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="430" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="g_ser" value="&lt;b&gt;serialize.py&lt;/b&gt;&lt;br&gt;canonical JSON,&lt;br&gt;read_graph / write_graph" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="505" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="g_schema" value="&lt;b&gt;schema.py&lt;/b&gt;&lt;br&gt;JSON Schema of graph format v1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="580" width="210" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Analysis ============ -->
+        <mxCell id="a_cov" value="&lt;b&gt;coverage.py&lt;/b&gt;&lt;br&gt;summarize: complete, partial, failed, ignored" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1415" y="280" width="190" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a_imp" value="&lt;b&gt;impact.py&lt;/b&gt;&lt;br&gt;LineageIndex, graph walk over value, control and unknown paths" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1415" y="355" width="190" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Export ============ -->
+        <mxCell id="e_ol" value="&lt;b&gt;openlineage.py&lt;/b&gt;&lt;br&gt;to_events: one RunEvent per transformation, column lineage facet" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1415" y="500" width="190" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_html" value="&lt;b&gt;html.py&lt;/b&gt;&lt;br&gt;render_html (jinja2)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1415" y="585" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="e_tpl" value="templates/: report.html.j2, report.css, report.js (vanilla JS and SVG, no CDN)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;fillColor=#ffffff;strokeColor=#82b366;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1415" y="650" width="190" height="45" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Outputs ============ -->
+        <mxCell id="o_txt" value="&lt;b&gt;Terminal&lt;/b&gt;&lt;br&gt;coverage and impact reports, text or JSON" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1675" y="370" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="o_json" value="&lt;b&gt;lineage.json&lt;/b&gt;&lt;br&gt;graph format v1, byte-identical across runs" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1675" y="280" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="o_ol" value="&lt;b&gt;events.json / .jsonl&lt;/b&gt;&lt;br&gt;OpenLineage 2-0-2 RunEvents" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1675" y="460" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="o_html" value="&lt;b&gt;lineage.html&lt;/b&gt;&lt;br&gt;single file, works offline" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1675" y="550" width="170" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Legend and dependencies ============ -->
+        <mxCell id="legend" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;Solid arrow: data flow&lt;br&gt;Dashed arrow: returns or implements&lt;br&gt;Grey box: external library&lt;br&gt;Dashed box: third-party code" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="20" y="500" width="200" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="deps" value="&lt;b&gt;Runtime&lt;/b&gt;&lt;br&gt;Python 3.11+&lt;br&gt;sqlglot, pydantic v2, jinja2, pyyaml&lt;br&gt;One package, one command: ivotrace" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="20" y="630" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Quality and tooling ============ -->
+        <mxCell id="q_corpus" value="&lt;b&gt;corpus/sql/&lt;/b&gt;&lt;br&gt;36 synthetic cases, 7 dialects:&lt;br&gt;input/, expected.json, README" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="40" y="830" width="240" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="q_runner" value="&lt;b&gt;corpus.py&lt;/b&gt;&lt;br&gt;run a case, project the graph, compare with expected.json" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="310" y="830" width="220" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="q_scripts" value="&lt;b&gt;scripts/&lt;/b&gt;&lt;br&gt;update_corpus.py&lt;br&gt;coverage_score.py (score per dialect)&lt;br&gt;gen_schema.py" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="560" y="830" width="250" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="q_schema" value="&lt;b&gt;docs/graph-format.schema.json&lt;/b&gt;&lt;br&gt;generated from the model, checked in CI" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="840" y="830" width="240" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="q_tests" value="&lt;b&gt;tests/&lt;/b&gt; (pytest)&lt;br&gt;units, CLI, determinism, OpenLineage validation against the official schemas (vendored)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="830" width="280" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="q_ci" value="&lt;b&gt;GitHub Actions CI&lt;/b&gt; (.github/workflows/ci.yml)&lt;br&gt;ruff format and check, mypy strict, pytest on Linux and Windows with Python 3.11 to 3.13, corpus score, wheel build and smoke test" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="830" width="420" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- ============ Edges ============ -->
+        <mxCell id="e_in_sql" value="read" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.176;" edge="1" parent="1" source="in_sql" target="scanner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_in_cat" value="load_catalog_file" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.588;" edge="1" parent="1" source="in_cat" target="scanner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_in_git" value="source_revision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.912;" edge="1" parent="1" source="in_git" target="scanner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cli_scan" value="scan()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.8;exitY=1;entryX=0.383;entryY=0;" edge="1" parent="1" source="cli_scan" target="scanner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_scan_reg" value="parser_for" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.176;entryX=0;entryY=0.5;" edge="1" parent="1" source="scanner" target="registry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_plugins" value="entry points" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;dashed=1;exitX=0;exitY=0.2;entryX=1;entryY=0.5;" edge="1" parent="1" source="plugins" target="registry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_impl" value="implements Parser" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=0;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;dashed=1;exitX=0.597;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="sqlp" target="base">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_result" value="ParseResult" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;dashed=1;exitX=0.349;exitY=0;entryX=0.933;entryY=1;" edge="1" parent="1" source="sqlp" target="scanner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_split_glot" value="statement" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="split" target="sqlglot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_glot_lin" value="AST" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="sqlglot" target="lin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_lin_dial" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=0;strokeColor=#333333;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="lin" target="dial">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_lin_scope" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=0;strokeColor=#333333;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="lin" target="scope">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_scope_cat" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=0;strokeColor=#333333;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="scope" target="cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_engine_graph" value="merged,&lt;br&gt;canonical graph" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;strokeWidth=2;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.51;entryX=0;entryY=0.553;" edge="1" parent="1" source="c_engine" target="c_graph">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_graph_analysis" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;strokeWidth=2;exitX=1;exitY=0.213;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_graph" target="c_analysis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_graph_export" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;strokeWidth=2;exitX=1;exitY=0.734;entryX=0;entryY=0.5;" edge="1" parent="1" source="c_graph" target="c_export">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_graph_json" value="write_graph" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;fontSize=9;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=0;" edge="1" parent="1" source="c_graph" target="o_json">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1240" y="225" />
+              <mxPoint x="1760" y="225" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_cov_txt" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.35;" edge="1" parent="1" source="a_cov" target="o_txt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_imp_txt" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.75;" edge="1" parent="1" source="a_imp" target="o_txt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ol_out" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="e_ol" target="o_ol">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_html_out" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="e_html" target="o_html">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_tpl_html" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=0;strokeColor=#333333;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="e_tpl" target="e_html">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="q_corpus" target="q_runner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="q_runner" target="q_scripts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="q_scripts" target="q_schema">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
