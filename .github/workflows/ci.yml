@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run python scripts/gen_schema.py --check
+
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run pytest
+      - name: Corpus score
+        run: uv run python scripts/coverage_score.py
+
+  package:
+    name: Build and smoke test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv build
+      - name: Install the wheel in a clean environment
+        shell: bash
+        run: |
+          uv venv /tmp/smoke
+          if [ -f /tmp/smoke/Scripts/python.exe ]; then PY=/tmp/smoke/Scripts/python.exe; else PY=/tmp/smoke/bin/python; fi
+          uv pip install --python "$PY" dist/*.whl
+          echo "PY=$PY" >> "$GITHUB_ENV"
+      - name: Scan the corpus with the installed package
+        shell: bash
+        run: |
+          "$PY" -m ivotrace --version
+          "$PY" -m ivotrace scan corpus/sql --output out.json --output out.html
+          "$PY" -m ivotrace scan corpus/sql --output again.json --quiet
+          cmp out.json again.json
+          "$PY" -m ivotrace coverage out.json --min-severity error
+          "$PY" -m ivotrace export out.json --format openlineage --output events.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}
+          path: dist/
+          retention-days: 7
