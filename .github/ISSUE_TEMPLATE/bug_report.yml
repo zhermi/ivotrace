@@ -1,0 +1,56 @@
+name: Bug report
+description: Wrong or missing lineage, a crash, or a command that misbehaves.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Please **do not paste real company code or data**:
+        rename tables and columns so that the sample is synthetic.
+        Security issues go through the private process in SECURITY.md, not here.
+  - type: input
+    id: version
+    attributes:
+      label: IvoTrace version
+      description: Output of `ivotrace --version`.
+      placeholder: "ivotrace 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python version and operating system
+      placeholder: "Python 3.12, Windows 11"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran, including the dialect.
+      placeholder: "ivotrace scan ./sql --dialect oracle --output lineage.json"
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal SQL sample
+      description: The smallest synthetic input that reproduces the problem.
+      render: sql
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected lineage or behavior
+      description: For example "`net` aggregates `orders.amount`".
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual lineage or behavior
+      description: Relevant output, error message or coverage entry.
+      render: text
+    validations:
+      required: true

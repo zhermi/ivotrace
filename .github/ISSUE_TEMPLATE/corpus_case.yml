@@ -1,0 +1,45 @@
+name: Corpus case
+description: Propose a code sample and its expected lineage for the reference corpus.
+labels: ["corpus"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The corpus (`corpus/`) is the reference that proves lineage is correct. A case is
+        small, synthetic and checks **one** behavior. Do not paste real company code or data.
+  - type: input
+    id: behavior
+    attributes:
+      label: Behavior checked
+      placeholder: "MERGE with a filtered source subquery"
+    validations:
+      required: true
+  - type: input
+    id: dialect
+    attributes:
+      label: Language and dialect
+      placeholder: "sql / tsql"
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The smallest synthetic code that shows the behavior.
+      render: sql
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected lineage in plain words
+      description: |
+        Every target column with its sources and edge kind (direct, transform, aggregate,
+        filter, join), plus anything that should be reported in the coverage.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What IvoTrace produces today (optional)
+      render: text

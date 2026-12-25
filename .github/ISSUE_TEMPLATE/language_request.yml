@@ -1,0 +1,37 @@
+name: Language or dialect request
+description: Ask for support of a new language, SQL dialect or construct.
+labels: ["language"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Each language is a parser plugin (see docs/WRITING_A_PARSER.md). Requests with
+        synthetic samples are much easier to act on. Please do not paste real company code.
+  - type: input
+    id: language
+    attributes:
+      label: Language, dialect or construct
+      placeholder: "Oracle PL/SQL packages, SAS DATA steps, T-SQL PIVOT..."
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: How you use it
+      description: What the code does in your pipelines and why its lineage matters to you.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Synthetic sample
+      description: A short example of the code, with its expected lineage in plain words.
+      render: text
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you help?
+      options:
+        - "I can provide more synthetic samples"
+        - "I would like to write the parser plugin"
+        - "Not at the moment"
