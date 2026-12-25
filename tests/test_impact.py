@@ -101,6 +101,25 @@ def test_text_output_shows_path_kinds(warehouse_graph: ProvenanceGraph) -> None:
     assert ["revenue", "depth", "3", "value", "[aggregate,direct]"] in rows
 
 
+def test_unknown_columns_reach_the_known_columns_of_their_table(tmp_path: Path) -> None:
+    folder = write(
+        tmp_path / "star",
+        {
+            "load.sql": (
+                "INSERT INTO stg.orders SELECT * FROM src.orders;\n"
+                "INSERT INTO dwh.orders (amount) SELECT o.amount FROM stg.orders o;\n"
+            )
+        },
+    )
+    graph = scan(folder, ScanOptions())
+    # src.orders.* feeds stg.orders.*, which may be stg.orders.amount: unknown, not lost.
+    downstream = _reached(graph, "src.orders.*", Direction.DOWNSTREAM)
+    assert downstream[("dwh.orders", "amount")].category is PathCategory.UNKNOWN
+    upstream = _reached(graph, "dwh.orders.amount", Direction.UPSTREAM)
+    assert upstream[("stg.orders", "amount")].category is PathCategory.VALUE
+    assert upstream[("src.orders", "*")].category is PathCategory.UNKNOWN
+
+
 def test_lookup_errors(warehouse_graph: ProvenanceGraph) -> None:
     index = LineageIndex(warehouse_graph)
     with pytest.raises(ImpactLookupError, match=r"TABLE\.COLUMN"):

@@ -108,7 +108,8 @@ listed with:
   - `value`: only value edges, so the values themselves flow;
   - `control`: through at least one `filter` or `join` edge, so the rows are
     affected, not necessarily the values;
-  - `unknown`: through an `unknown` edge, so the dependency is possible but not
+  - `unknown`: through an `unknown` edge, or between the unknown columns (`*`)
+    of a table and its known columns, so the dependency is possible but not
     proven;
 - in brackets, the **kinds of all the edges on all the paths** from the start to
   this node, within `--depth`. A column can be reached by a value path and a
