@@ -1,0 +1,12 @@
+"""REST API, version 1: one router per domain, mounted under ``/api/v1``."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+from ivotrace.server.api import health
+
+API_PREFIX = "/api/v1"
+
+router = APIRouter()
+router.include_router(health.router)
