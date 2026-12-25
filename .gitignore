@@ -1,4 +1,5 @@
-# Local build prompt (not part of the repository)
+# Private planning documents (French, not part of the repository)
+/planning/
 PROMPT.md
 
 # Python
