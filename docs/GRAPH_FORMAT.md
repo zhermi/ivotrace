@@ -226,7 +226,8 @@ Codes of the SQL parser:
 | `UNSUPPORTED_STATEMENT` | warning | A whole statement is not supported. |
 | `DYNAMIC_SQL` | warning | `EXECUTE IMMEDIATE`, `EXEC (@sql)`, `sp_executesql`: SQL built at run time. |
 | `PROCEDURE_CALL` | warning | A stored procedure is called; its body is not analyzed. |
-| `PROCEDURAL_BLOCK` | warning | PL/SQL or T-SQL procedural code (planned for a later release). |
+| `PROCEDURAL_BLOCK` | warning | PL/SQL or T-SQL procedural code. The static `INSERT`, `UPDATE`, `DELETE` and `MERGE` statements of Oracle anonymous blocks are analyzed; control flow, variables, routines (`CREATE PROCEDURE`, packages, triggers) and T-SQL blocks are not yet. |
+| `PLSQL_VARIABLE` | warning | A statement of a PL/SQL block uses variables or a loop record, or a query feeds them (`SELECT ... INTO`, cursors): it is skipped, because a variable would look like a column. |
 | `TABLE_FUNCTION` | info | `UNNEST`, `FLATTEN`...: columns derived from the function arguments. |
 | `DUPLICATE_COLUMN_NAME` | info | A query returns two columns with the same name; their lineage is merged. |
 | `STATEMENT_IGNORED` | info | The statement carries no column lineage (`GRANT`, `DROP`, `SET`...). |

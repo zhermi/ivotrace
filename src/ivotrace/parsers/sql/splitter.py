@@ -69,7 +69,8 @@ def _batches(text: str, dialect: str) -> list[tuple[int, int]]:
     return batches
 
 
-def _tokenize(text: str, dialect: str) -> list[Token] | None:
+def tokenize(text: str, dialect: str) -> list[Token] | None:
+    """Tokens of ``text`` with the sqlglot tokenizer of ``dialect``, or ``None`` if it fails."""
     from sqlglot.dialects.dialect import Dialect
 
     try:
@@ -145,7 +146,7 @@ def split_statements(text: str, dialect: str) -> list[RawStatement]:
         batch = text[batch_start:batch_end]
         if not batch.strip():
             continue
-        tokens = _tokenize(batch, dialect)
+        tokens = tokenize(batch, dialect)
         if tokens is None:
             # Untokenizable (e.g. an unterminated string): keep the batch whole so
             # that the parse error is reported with its location.
@@ -190,7 +191,7 @@ def split_tsql_without_semicolons(statement: RawStatement, dialect: str) -> list
     level. It is only used when the chunk does not parse as a single statement;
     a wrong split surfaces as a parse error in the coverage, never as lineage.
     """
-    tokens = _tokenize(statement.text, dialect)
+    tokens = tokenize(statement.text, dialect)
     if not tokens:
         return [statement]
     cut_points: list[int] = []

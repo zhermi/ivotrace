@@ -1,0 +1,36 @@
+{
+  "datasets": {
+    "oracle://MART.WEEKLY_SALES": {
+      "kind": "table",
+      "columns": [
+        "REFRESHED",
+        "REVENUE",
+        "STORE_ID"
+      ]
+    },
+    "oracle://OPS.ERRORS": {
+      "kind": "table",
+      "columns": [
+        "JOB",
+        "MESSAGE"
+      ]
+    },
+    "oracle://SALES.ORDERS": {
+      "kind": "table",
+      "columns": [
+        "AMOUNT",
+        "STORE_ID"
+      ]
+    }
+  },
+  "edges": [
+    "oracle://SALES.ORDERS#AMOUNT -> oracle://MART.WEEKLY_SALES#REVENUE [aggregate]",
+    "oracle://SALES.ORDERS#STORE_ID -> oracle://MART.WEEKLY_SALES [filter]",
+    "oracle://SALES.ORDERS#STORE_ID -> oracle://MART.WEEKLY_SALES#STORE_ID [direct]"
+  ],
+  "coverage": [
+    "PLSQL_VARIABLE refresh.sql:7",
+    "PLSQL_VARIABLE refresh.sql:8",
+    "PROCEDURAL_BLOCK refresh.sql:1"
+  ]
+}

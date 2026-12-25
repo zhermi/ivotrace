@@ -22,6 +22,10 @@ All notable changes to IvoTrace are documented here. The format follows
 - Statement splitting with T-SQL `GO` batches, Oracle `/` separators, T-SQL
   statements without semicolons, and PL/SQL or T-SQL procedural blocks
   reported as such.
+- Static `INSERT`, `UPDATE`, `DELETE` and `MERGE` statements inside Oracle
+  anonymous PL/SQL blocks are analyzed. Statements that use PL/SQL variables,
+  and queries that feed variables or cursors, are reported (`PLSQL_VARIABLE`)
+  instead of being guessed.
 - Cross-file lineage: datasets defined in one file are resolved in the others,
   whatever the file order. `CREATE TABLE` statements act as a schema catalog.
 - Optional YAML or JSON schema catalog (`--schema`).
@@ -32,4 +36,4 @@ All notable changes to IvoTrace are documented here. The format follows
 - Exports: canonical JSON, OpenLineage `COMPLETE` run events with `schema` and
   `columnLineage` facets, and a self-contained interactive HTML report.
 - CLI: `ivotrace scan`, `impact`, `export`, `coverage`, `--version`.
-- SQL corpus of 36 cases with expected lineage, and a coverage score script.
+- SQL corpus of 38 cases with expected lineage, and a coverage score script.
