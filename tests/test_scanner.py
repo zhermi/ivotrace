@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,10 +20,25 @@ def test_two_scans_are_byte_identical(warehouse: Path) -> None:
     assert dumps(scan(warehouse)) == dumps(scan(warehouse))
 
 
-def test_whole_corpus_scan_is_byte_identical() -> None:
+def test_multi_file_scan_is_byte_identical() -> None:
     first = dumps(scan(CORPUS_SQL / "multi_file_view_chain" / "input"))
     second = dumps(scan(CORPUS_SQL / "multi_file_view_chain" / "input"))
     assert first == second
+
+
+def test_scan_does_not_depend_on_hash_seed() -> None:
+    # Set iteration order changes with PYTHONHASHSEED: compare separate processes.
+    outputs = []
+    for seed in ("0", "6", "9"):  # 6 and 9 used to expose an unstable message
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        done = subprocess.run(
+            [sys.executable, "-m", "ivotrace", "scan", str(CORPUS_SQL), "--quiet"],
+            env=env,
+            capture_output=True,
+            check=True,
+        )
+        outputs.append(done.stdout)
+    assert outputs[0] == outputs[1] == outputs[2]
 
 
 def test_metadata_hashes_and_reproducible_timestamp(

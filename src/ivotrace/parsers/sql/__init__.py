@@ -35,10 +35,14 @@ _DYNAMIC_SQL = re.compile(r"\bEXECUTE\s+IMMEDIATE\b|\bEXEC(?:UTE)?\s*\(|\bsp_exe
 
 
 _TOKEN_REPR = re.compile(r"<Token token_type: [^,]+, text: (.*?), line: \d+.*?>")
+# sqlglot names the first missing argument it finds while iterating over a set, so the
+# keyword changes from one process to the next: keep only the expression type.
+_MISSING_KEYWORD = re.compile(r"Required keyword: '[^']*' missing for <class '(?:[\w.]+\.)?(\w+)'>")
 
 
 def _clean_message(message: str) -> str:
     """Replace sqlglot token dumps by the token text."""
+    message = _MISSING_KEYWORD.sub(lambda m: f"incomplete {m.group(1)} expression", message)
     return _TOKEN_REPR.sub(lambda m: f"'{m.group(1)}'", message)
 
 
