@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from ivotrace.analysis.coverage import summarize
@@ -11,7 +13,10 @@ from ivotrace.analysis.impact import (
     format_text,
     impact,
 )
-from ivotrace.graph.model import ProvenanceGraph
+from ivotrace.graph.model import EdgeKind, ProvenanceGraph
+from ivotrace.scanner import ScanOptions, scan
+
+from .conftest import write
 
 
 def _reached(graph: ProvenanceGraph, column: str, direction: Direction, depth: int | None = None):  # type: ignore[no-untyped-def]
@@ -48,6 +53,52 @@ def test_unknown_columns_propagate_as_unknown(warehouse_graph: ProvenanceGraph) 
     result = impact(index, start, Direction.DOWNSTREAM)
     assert {n.category for n in result.nodes} == {PathCategory.UNKNOWN}
     assert "query" in format_text(result, index, show_intermediate=True)
+
+
+def _kinds(kinds: set[EdgeKind]) -> list[str]:
+    return sorted(k.value for k in kinds)
+
+
+def test_path_kinds_cover_the_whole_path(warehouse_graph: ProvenanceGraph) -> None:
+    reached = _reached(warehouse_graph, "raw.orders.amount", Direction.DOWNSTREAM)
+    revenue = reached[("mart.revenue", "revenue")]
+    # The last hop copies the CTE column; the SUM happens one hop earlier.
+    assert _kinds(revenue.kinds) == ["direct"]
+    assert _kinds(revenue.path_kinds) == ["aggregate", "direct"]
+    assert revenue.category is PathCategory.VALUE
+
+
+def test_path_kinds_union_value_and_control_paths(warehouse_graph: ProvenanceGraph) -> None:
+    reached = _reached(warehouse_graph, "raw.orders.status", Direction.DOWNSTREAM)
+    revenue = reached[("mart.revenue", "revenue")]
+    # status filters the summed rows (filter, aggregate) and the joined keys (join).
+    assert _kinds(revenue.path_kinds) == ["aggregate", "direct", "filter", "join"]
+    assert revenue.category is PathCategory.CONTROL
+
+
+def test_path_kinds_respect_the_depth_limit(tmp_path: Path) -> None:
+    folder = write(
+        tmp_path / "chain",
+        {
+            "chain.sql": (
+                "CREATE TABLE s.t2 AS SELECT a FROM s.t1;\n"
+                "CREATE TABLE s.t3 AS SELECT t1.a FROM s.t1 AS t1 JOIN s.t2 AS t2 ON t2.a > 0;\n"
+            )
+        },
+    )
+    graph = scan(folder, ScanOptions())
+    # s.t1.a -> s.t3.a in one hop (direct), and in two hops through the join on s.t2.a.
+    unlimited = _reached(graph, "s.t1.a", Direction.DOWNSTREAM)
+    assert _kinds(unlimited[("s.t3", "a")].path_kinds) == ["direct", "join"]
+    limited = _reached(graph, "s.t1.a", Direction.DOWNSTREAM, depth=1)
+    assert _kinds(limited[("s.t3", "a")].path_kinds) == ["direct"]
+
+
+def test_text_output_shows_path_kinds(warehouse_graph: ProvenanceGraph) -> None:
+    index = LineageIndex(warehouse_graph)
+    result = impact(index, index.find_column("raw.orders.amount"), Direction.DOWNSTREAM)
+    rows = [line.split() for line in format_text(result, index).splitlines()]
+    assert ["revenue", "depth", "3", "value", "[aggregate,direct]"] in rows
 
 
 def test_lookup_errors(warehouse_graph: ProvenanceGraph) -> None:
