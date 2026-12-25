@@ -100,37 +100,63 @@ ivotrace impact <lineage.json> (--table T | --column T.C) [--direction downstrea
 | `--format` | `text` (default) or `json`. |
 | `--all` | Also list intermediate nodes (CTEs, query results). |
 
-Each reached column has a depth (number of hops) and a category from the best
-path:
+Each reached column (and, for control edges, each reached table: `(rows)`) is
+listed with:
 
-- `value`: only value edges, so the values themselves flow;
-- `control`: through at least one `filter` or `join` edge, so the rows are
-  affected, not necessarily the values;
-- `unknown`: through an `unknown` edge, so the dependency is possible but not proven.
+- its **depth**: the number of hops on the shortest path;
+- its **category**, from the best path:
+  - `value`: only value edges, so the values themselves flow;
+  - `control`: through at least one `filter` or `join` edge, so the rows are
+    affected, not necessarily the values;
+  - `unknown`: through an `unknown` edge, so the dependency is possible but not
+    proven;
+- in brackets, the **kinds of all the edges on all the paths** from the start to
+  this node, within `--depth`. A column can be reached by a value path and a
+  control path at the same time: its category says which is best, the kinds say
+  everything the dependency goes through.
 
-```console
-$ ivotrace impact lineage.json --column raw.orders.amount
-raw.orders.amount affects:
-  stg.orders_eur (view)
-    amount_eur                     depth 1  value    [transform]
-  mart.customer_revenue (table)
-    country_rank                   depth 3  value    [aggregate]
-    revenue_eur                    depth 3  value    [aggregate]
-  report.country_kpi (table)
-    revenue_eur                    depth 4  value    [aggregate]
-```
+The examples below use [`docs/examples/impact/customer_value.sql`](examples/impact/customer_value.sql)
+(`ivotrace scan docs/examples/impact -o lineage.json`).
 
 ```console
-$ ivotrace impact lineage.json --column report.country_kpi.revenue_eur --direction upstream --depth 2
-report.country_kpi.revenue_eur depends on:
-  mart.customer_revenue (table)
-    country                        depth 1  control  [filter]
-    revenue_eur                    depth 1  value    [aggregate]
-  raw.customers (table)
-    country                        depth 2  control  [direct,filter]
-    customer_id                    depth 2  control  [filter,join]
-    name                           depth 2  control  [filter]
+$ ivotrace impact lineage.json --column sales.orders.amount
+sales.orders.amount affects:
+  mart.customer_value (table)
+    (rows)                         depth 2  control  [direct,filter]
+    customer_id                    depth 2  control  [direct,filter]
+    net                            depth 2  value    [aggregate,direct,filter]
 ```
+
+`amount` is first copied into the `paid` CTE (`direct`, listed with `--all`),
+then summed into `net` (`aggregate`); `HAVING SUM(p.amount) > 100` also decides
+which rows of `mart.customer_value` exist (`filter`).
+
+```console
+$ ivotrace impact lineage.json --column mart.customer_value.net --direction upstream
+mart.customer_value.net depends on:
+  sales.customers (table)
+    customer_id                    depth 1  control  [filter,join]
+  sales.discounts (table)
+    customer_id                    depth 1  control  [join]
+    rate                           depth 1  value    [aggregate]
+  sales.orders (table)
+    amount                         depth 2  value    [aggregate,direct,filter]
+    customer_id                    depth 2  control  [direct,join]
+    status                         depth 2  control  [aggregate,filter,join]
+```
+
+With `--format json`, the result is an object with `direction`, `start` (column
+ids), `max_depth` and `nodes`. Each node has:
+
+| Field | Description |
+| --- | --- |
+| `id`, `type` | Column or dataset id; `type` is `column` or `dataset` (`(rows)` in text). |
+| `dataset`, `dataset_name`, `dataset_kind`, `column` | Where the node is; `column` is `null` for datasets. |
+| `depth` | Number of hops on the shortest path. |
+| `category` | `value`, `control` or `unknown`, from the best path. |
+| `path_kinds` | Sorted kinds of all the edges on all the paths to this node, within `max_depth` (shown in brackets in text). |
+| `edge_kinds` | Sorted kinds of the edges entering this node only. |
+| `transformations` | Ids of the transformations of the edges entering this node. |
 
 ## `ivotrace export`
 

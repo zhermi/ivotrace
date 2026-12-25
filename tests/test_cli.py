@@ -8,6 +8,10 @@ import pytest
 from ivotrace import __version__
 from ivotrace.cli import EXIT_ANALYSIS, EXIT_OK, EXIT_USAGE, main
 
+from .conftest import ROOT
+
+DOCS = ROOT / "docs"
+
 
 def run(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str, str]:
     code = main(list(args))
@@ -138,6 +142,25 @@ def test_impact_upstream_json(capsys: pytest.CaptureFixture[str], lineage: Path)
     reached = {(n["dataset_name"], n["column"], n["category"]) for n in data["nodes"]}
     assert ("raw.orders", "amount", "value") in reached
     assert ("raw.orders", "status", "control") in reached
+    nodes = {(n["dataset_name"], n["column"]): n for n in data["nodes"]}
+    amount = nodes[("raw.orders", "amount")]
+    assert amount["edge_kinds"] == ["direct"]  # raw.orders.amount -> stg.paid.amount
+    assert amount["path_kinds"] == ["aggregate", "direct"]
+
+
+def test_impact_examples_in_the_docs_are_real(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    lineage = tmp_path / "lineage.json"
+    assert main(["scan", str(DOCS / "examples" / "impact"), "-o", str(lineage), "-q"]) == EXIT_OK
+    docs = (DOCS / "CLI.md").read_text(encoding="utf-8")
+    for args in (
+        ["--column", "sales.orders.amount"],
+        ["--column", "mart.customer_value.net", "--direction", "upstream"],
+    ):
+        code, out, _ = run(capsys, "impact", str(lineage), *args)
+        assert code == EXIT_OK
+        assert f"$ ivotrace impact lineage.json {' '.join(args)}\n{out}" in docs
 
 
 def test_impact_table_and_depth(capsys: pytest.CaptureFixture[str], lineage: Path) -> None:

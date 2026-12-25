@@ -136,6 +136,9 @@ class ImpactNode:
     depth: int
     category: PathCategory
     kinds: set[EdgeKind] = field(default_factory=set)
+    """Kinds of the edges entering this node."""
+    path_kinds: set[EdgeKind] = field(default_factory=set)
+    """Kinds of every edge on every path from the start to this node, within the depth limit."""
     transformations: set[str] = field(default_factory=set)
 
     def to_dict(self, index: LineageIndex) -> dict[str, Any]:
@@ -150,6 +153,7 @@ class ImpactNode:
             "depth": self.depth,
             "category": self.category.value,
             "edge_kinds": sorted(k.value for k in self.kinds),
+            "path_kinds": sorted(k.value for k in self.path_kinds),
             "transformations": sorted(self.transformations),
         }
 
@@ -197,6 +201,53 @@ def _neighbours(index: LineageIndex, node: str, direction: Direction) -> list[tu
     return result
 
 
+def _hops(index: LineageIndex, node: str, direction: Direction) -> list[tuple[Edge, list[str]]]:
+    """Edges leaving ``node`` in ``direction``, with every node each one reaches.
+
+    Downstream, an edge targeting a dataset (a control edge on its rows) also
+    reaches all of the dataset's columns.
+    """
+    hops: list[tuple[Edge, list[str]]] = []
+    for edge, neighbour in _neighbours(index, node, direction):
+        reached = [neighbour]
+        if edge.target_type is TargetType.DATASET and direction is Direction.DOWNSTREAM:
+            reached = [neighbour, *index.columns_of(neighbour)]
+        hops.append((edge, reached))
+    return hops
+
+
+def _path_kinds(
+    index: LineageIndex, start: list[str], direction: Direction, max_depth: int | None
+) -> dict[str, set[EdgeKind]]:
+    """Union of the edge kinds over all paths from ``start`` to each reached node.
+
+    The search walks (node, kinds so far) states in breadth-first order, so each
+    state is first seen with its smallest hop count and ``max_depth`` applies to
+    every path, not only to the shortest one. Kinds form a small finite set, so
+    the search ends even on cyclic graphs.
+    """
+    start_set = set(start)
+    result: dict[str, set[EdgeKind]] = defaultdict(set)
+    empty: frozenset[EdgeKind] = frozenset()
+    seen: set[tuple[str, frozenset[EdgeKind]]] = {(s, empty) for s in start}
+    queue: deque[tuple[str, frozenset[EdgeKind], int]] = deque((s, empty, 0) for s in start)
+    while queue:
+        current, kinds, hops = queue.popleft()
+        if max_depth is not None and hops >= max_depth:
+            continue
+        for edge, reached in _hops(index, current, direction):
+            next_kinds = kinds | {edge.kind}
+            for target in reached:
+                if target in start_set:
+                    continue
+                result[target] |= next_kinds
+                state = (target, next_kinds)
+                if target not in index.datasets and state not in seen:
+                    seen.add(state)
+                    queue.append((target, next_kinds, hops + 1))
+    return result
+
+
 def impact(
     index: LineageIndex,
     start: list[str],
@@ -208,6 +259,8 @@ def impact(
     A control edge reaching a dataset (downstream) affects all of its columns.
     Each node gets the minimal depth and the best path category: a node reached
     through value edges only is ``value``, otherwise ``control``, otherwise ``unknown``.
+    It also gets the kinds of the edges entering it and the kinds found on all
+    paths leading to it.
     """
     nodes: dict[str, ImpactNode] = {}
     start_set = set(start)
@@ -221,12 +274,9 @@ def impact(
             depth = depth_of[current]
             if max_depth is not None and depth >= max_depth:
                 continue
-            for edge, neighbour in _neighbours(index, current, direction):
+            for edge, reached in _hops(index, current, direction):
                 if _edge_category(edge) not in allowed_categories:
                     continue
-                reached = [neighbour]
-                if edge.target_type is TargetType.DATASET and direction is Direction.DOWNSTREAM:
-                    reached = [neighbour, *index.columns_of(neighbour)]
                 for target in reached:
                     if target in start_set:
                         continue
@@ -249,6 +299,8 @@ def impact(
                     if target not in depth_of and not is_dataset:
                         depth_of[target] = depth + 1
                         queue.append(target)
+    for node_id, kinds in _path_kinds(index, start, direction, max_depth).items():
+        nodes[node_id].path_kinds = kinds
     ordered = sorted(nodes.values(), key=lambda n: (n.depth, n.dataset_id, n.type, n.id))
     return ImpactResult(direction, start, max_depth, ordered)
 
@@ -273,7 +325,7 @@ def format_text(
         lines.append(f"  {ds.name if ds else dataset_id} ({kind})")
         for node in sorted(by_dataset[dataset_id], key=lambda n: (n.type != "dataset", n.id)):
             label = "(rows)" if node.type == "dataset" else index.column_name.get(node.id, node.id)
-            kinds = ",".join(sorted(k.value for k in node.kinds))
+            kinds = ",".join(sorted(k.value for k in node.path_kinds))
             lines.append(f"    {label:<30} depth {node.depth}  {node.category.value:<8} [{kinds}]")
     if shown == 0:
         lines.append("  (nothing)")
