@@ -84,6 +84,8 @@ class Naming:
         strategy = self._dialect.normalization_strategy
         if strategy is NormalizationStrategy.CASE_INSENSITIVE:
             return name.lower()
+        if strategy is NormalizationStrategy.CASE_INSENSITIVE_UPPERCASE:
+            return name.upper()
         if strategy is NormalizationStrategy.CASE_INSENSITIVE_EXCEPT_TABLES:
             return name if table_part else name.lower()
         if quoted:
@@ -91,8 +93,6 @@ class Naming:
         if strategy is NormalizationStrategy.UPPERCASE:
             return name.upper()
         if strategy is NormalizationStrategy.CASE_SENSITIVE:
-            return name
-        if strategy is NormalizationStrategy.CASE_INSENSITIVE_EXCEPT_TABLES and table_part:
             return name
         return name.lower()
 

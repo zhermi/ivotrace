@@ -901,9 +901,12 @@ class StatementAnalyzer:
     ) -> list[Ref]:
         if self._alias_first and name in scope.projection_aliases:
             return self._alias_refs(scope.projection_aliases[name])
-        if isinstance(node, exp.Column) and node.this is not None and not node.this.args.get(
-            "quoted"
-        ) and self.naming.is_pseudo_column(name):
+        if (
+            isinstance(node, exp.Column)
+            and node.this is not None
+            and not node.this.args.get("quoted")
+            and self.naming.is_pseudo_column(name)
+        ):
             return []
         for current in scope.chain():
             known = [r for r in current.relations if r.has_column(name) is True]
@@ -1055,15 +1058,31 @@ class StatementAnalyzer:
         draft = self._dataset(dataset_id, name, kind, DatasetOrigin.DEFINED)
         draft.kind = kind
         draft.defined_by.add(self.tx)
+        seen: set[str] = set()
+        duplicates: set[str] = set()
         for i, col in enumerate(columns):
+            if col.name in seen:
+                duplicates.add(col.name)
+                continue
+            seen.add(col.name)
             existing = draft.columns.get(col.name)
             if existing is None:
                 draft.columns[col.name] = _ColumnDraft(col.name, col.data_type, i)
             else:
                 existing.ordinal = i
                 existing.data_type = existing.data_type or col.data_type
+        if duplicates:
+            self.report(
+                "DUPLICATE_COLUMN_NAME",
+                Severity.INFO,
+                f"{name} has several columns named {', '.join(sorted(duplicates))}; "
+                "their lineage is merged into one column.",
+            )
         if complete:
-            self._definitions.append(TableSchema(dataset_id, tuple(columns), source="code"))
+            first: dict[str, ColumnSchema] = {}
+            for col in columns:
+                first.setdefault(col.name, col)
+            self._definitions.append(TableSchema(dataset_id, tuple(first.values()), source="code"))
 
     # ------------------------------------------------------------------ statements
 

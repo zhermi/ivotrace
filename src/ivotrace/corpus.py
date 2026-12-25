@@ -131,6 +131,12 @@ def compare(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
             problems.append(f"dataset {ds_id}: expected {exp_ds[ds_id]}, got {act_ds[ds_id]}")
     for key in ("edges", "coverage"):
         exp_items, act_items = set(expected.get(key, [])), set(actual.get(key, []))
-        problems.extend(f"missing {key[:-1] if key == 'edges' else key}: {i}" for i in sorted(exp_items - act_items))
-        problems.extend(f"unexpected {key[:-1] if key == 'edges' else key}: {i}" for i in sorted(act_items - exp_items))
+        problems.extend(
+            f"missing {key[:-1] if key == 'edges' else key}: {i}"
+            for i in sorted(exp_items - act_items)
+        )
+        problems.extend(
+            f"unexpected {key[:-1] if key == 'edges' else key}: {i}"
+            for i in sorted(act_items - exp_items)
+        )
     return problems
