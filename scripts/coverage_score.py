@@ -54,7 +54,11 @@ def main() -> int:
     total = sum(int(str(v["total"])) for v in table.values())
     overall = round(100 * passed / total, 1) if total else 0.0
     if args.json:
-        print(json.dumps({"overall": overall, "passed": passed, "total": total, "dialects": table}, indent=2))
+        print(
+            json.dumps(
+                {"overall": overall, "passed": passed, "total": total, "dialects": table}, indent=2
+            )
+        )
     else:
         print(f"{'language/dialect':<20} {'cases':>7} {'score':>8}")
         for key, row in table.items():

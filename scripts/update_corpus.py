@@ -28,7 +28,9 @@ def main(names: list[str]) -> int:
         return 1
     for case in selected:
         text = dumps_projection(project(run_case(case)))
-        previous = case.expected_path.read_text(encoding="utf-8") if case.expected_path.exists() else None
+        previous = (
+            case.expected_path.read_text(encoding="utf-8") if case.expected_path.exists() else None
+        )
         if previous != text:
             case.expected_path.write_bytes(text.encode("utf-8"))
             print(f"updated {case.language}/{case.name}")
