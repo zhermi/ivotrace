@@ -36,6 +36,7 @@ uv run ruff check .
 uv run mypy
 uv run pytest
 uv run python scripts/gen_schema.py --check
+uv run python scripts/gen_openapi.py --check
 uv run python scripts/coverage_score.py
 ```
 

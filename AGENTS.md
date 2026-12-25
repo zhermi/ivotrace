@@ -39,6 +39,7 @@ uv run ruff check .                       # lint
 uv run mypy                               # strict type check
 uv run pytest                             # tests
 uv run python scripts/gen_schema.py --check   # graph JSON Schema up to date
+uv run python scripts/gen_openapi.py --check  # REST API contract up to date
 uv run python scripts/coverage_score.py       # corpus score per dialect
 uv run ivotrace scan corpus/sql --output out.html   # manual end-to-end check
 ```
@@ -60,7 +61,7 @@ src/ivotrace/
   cli.py      command-line interface
 corpus/       code samples with expected lineage (the reference)
 docs/         GRAPH_FORMAT.md, CLI.md, WRITING_A_PARSER.md
-scripts/      gen_schema.py, update_corpus.py, coverage_score.py
+scripts/      gen_schema.py, gen_openapi.py, update_corpus.py, coverage_score.py
 tests/
 planning/     private planning documents (Git-ignored, not for agents to publish)
 ```
