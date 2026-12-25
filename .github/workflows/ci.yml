@@ -47,6 +47,38 @@ jobs:
       - name: Corpus score
         run: uv run python scripts/coverage_score.py
 
+  postgres:
+    # The other test jobs run the server tests on SQLite only.
+    name: Server tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ivotrace
+          POSTGRES_DB: ivotrace
+          # Throwaway database of the job, reachable only from the runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ivotrace"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      IVOTRACE_TEST_DATABASE_URL: postgresql+psycopg://ivotrace@localhost:5432/ivotrace
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - name: Server tests on PostgreSQL, failing on any skipped test
+        run: |
+          uv run pytest tests/server -ra --junitxml=server.xml
+          python3 -c "import sys, xml.etree.ElementTree as ET; s = ET.parse('server.xml').getroot().find('testsuite'); skipped = int(s.get('skipped')); print(f'{skipped} skipped'); sys.exit(1 if skipped else 0)"
+
   package:
     name: Build and smoke test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -76,6 +108,12 @@ jobs:
           cmp out.json again.json
           "$PY" -m ivotrace coverage out.json --min-severity error
           "$PY" -m ivotrace export out.json --format openlineage --output events.json
+      - name: Install the server extra and migrate a new database
+        shell: bash
+        run: |
+          WHEEL=$(ls dist/*.whl)
+          uv pip install --python "$PY" "${WHEEL}[server]"
+          "$PY" -c "from ivotrace.server.db.migrate import upgrade; from ivotrace.server.db.session import create_db_engine; print(upgrade(create_db_engine('sqlite:///smoke.db')))"
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.os }}
