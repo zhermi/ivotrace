@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi import Query
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from ivotrace import __version__
 from ivotrace.server import missing_server_modules
@@ -126,3 +127,27 @@ def test_the_engine_and_the_cli_never_import_the_server_dependencies() -> None:
     )
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert done.stdout.strip() == "[]"
+
+
+def test_ready(client: TestClient) -> None:
+    response = client.get("/api/v1/ready")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "database": "ok", "schema_revision": "0001"}
+
+
+def test_not_ready_when_the_schema_is_behind(client: TestClient) -> None:
+    engine = client.app.state.engine  # type: ignore[attr-defined]
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM alembic_version"))
+    response = client.get("/api/v1/ready")
+    assert response.status_code == 503
+    error = _error(response)
+    assert error["code"] == "NOT_READY"
+    assert error["details"] == {"current": None, "expected": "0001"}
+
+
+def test_the_server_migrates_its_database_at_startup(settings: ServerSettings) -> None:
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/api/v1/ready").status_code == 200
+    with TestClient(create_app(settings)) as client:  # second start: nothing to migrate
+        assert client.get("/api/v1/ready").status_code == 200
