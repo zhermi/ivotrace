@@ -15,7 +15,7 @@ from ivotrace.parsers import ParseContext, ParseResult
 
 
 class Parser(Protocol):
-    name: str                 # unique short name, e.g. "cobol"
+    name: str  # unique short name, e.g. "cobol"
     file_patterns: list[str]  # file name globs, e.g. ["*.cbl", "*.cob"]
 
     def parse(self, path: Path, text: str, context: ParseContext) -> ParseResult: ...
@@ -86,11 +86,15 @@ class MappingParser:
                 file=context.relative_path, start_line=line, end_line=line, statement_index=index
             )
             if not row["source_column"]:
-                result.coverage.append(CoverageEntry(
-                    code="MAPPING_ROW_INCOMPLETE", severity=Severity.WARNING,
-                    message="row skipped: a table or column name is empty",
-                    location=location, parser=self.name,
-                ))
+                result.coverage.append(
+                    CoverageEntry(
+                        code="MAPPING_ROW_INCOMPLETE",
+                        severity=Severity.WARNING,
+                        message="row skipped: a table or column name is empty",
+                        location=location,
+                        parser=self.name,
+                    )
+                )
                 continue
             ...  # add datasets, a transformation and an edge
         return result
