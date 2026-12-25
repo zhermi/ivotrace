@@ -1,7 +1,8 @@
 # Contributing to IvoTrace
 
 Thank you for helping. Parser plugins, corpus cases, bug reports and
-documentation are all welcome.
+documentation are all welcome. Everyone taking part follows the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## Ground rules
 
