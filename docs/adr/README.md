@@ -12,3 +12,4 @@ consequences. The format is described in [ADR 0001](0001-record-architecture-dec
 | [0005](0005-explicit-coverage-instead-of-guessing.md) | Explicit coverage instead of guessing lineage | Accepted |
 | [0006](0006-on-premises-without-telemetry.md) | On-premises instances without telemetry | Accepted |
 | [0007](0007-mit-license.md) | MIT license | Accepted |
+| [0008](0008-server-stack.md) | Server stack | Accepted |
