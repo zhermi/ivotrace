@@ -1,0 +1,175 @@
+name: Release
+
+# A tag v<version> builds, checks and publishes that version.
+# - Pre-releases (a tag containing "rc", "a" or "b", e.g. v0.1.0rc1) go to TestPyPI only.
+# - Final releases (e.g. v0.1.0) go to PyPI, then a GitHub release is created.
+# Publication uses PyPI Trusted Publishing (OpenID Connect): no token is stored.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build
+    needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - name: Check that the tag matches the package version
+        id: version
+        run: |
+          version=$(python3 -c "import re, pathlib; print(re.search(r'__version__ = \"([^\"]+)\"', pathlib.Path('src/ivotrace/__init__.py').read_text()).group(1))")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the package version $version"
+            exit 1
+          fi
+          if [[ "$version" == *dev* || "$version" == *post* || "$version" == *+* ]]; then
+            echo "::error::$version is a development, post or local version: it is not released"
+            exit 1
+          fi
+          if [[ "$version" =~ (a|b|rc)[0-9]+$ ]]; then prerelease=true; else prerelease=false; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      - run: uv build
+      - name: Check the distributions
+        run: uv tool run twine check --strict dist/*
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum -- * > ../SHA256SUMS
+          cat ../SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: checksums
+          path: SHA256SUMS
+          if-no-files-found: error
+
+  smoke:
+    name: Smoke test (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+      - name: Install the wheel in a clean environment
+        shell: bash
+        run: |
+          uv venv /tmp/smoke
+          if [ -f /tmp/smoke/Scripts/python.exe ]; then PY=/tmp/smoke/Scripts/python.exe; else PY=/tmp/smoke/bin/python; fi
+          uv pip install --python "$PY" dist/*.whl
+          echo "PY=$PY" >> "$GITHUB_ENV"
+      - name: Run the installed package
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          "$PY" -m ivotrace --version | tee version.txt
+          grep -qF "$VERSION" version.txt
+          "$PY" -m ivotrace scan corpus/sql --output out.json --output out.html
+          "$PY" -m ivotrace scan corpus/sql --output again.json --quiet
+          cmp out.json again.json
+          "$PY" -m ivotrace export out.json --format openlineage --output events.json
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: [build, smoke]
+    if: needs.build.outputs.prerelease == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/ivotrace/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: [build, smoke]
+    if: needs.build.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ivotrace/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: GitHub release
+    needs: [build, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/download-artifact@v7
+        with:
+          name: checksums
+      - name: Release notes from the changelog
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          version = os.environ["VERSION"]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          match = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+          if not match:
+              raise SystemExit(f"CHANGELOG.md has no section for {version}")
+          pathlib.Path("notes.md").write_text(match.group(1).strip() + "\n", encoding="utf-8")
+          PY
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/* SHA256SUMS
+          --verify-tag --title "IvoTrace ${{ needs.build.outputs.version }}" --notes-file notes.md
