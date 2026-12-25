@@ -18,9 +18,10 @@ No agent in production. No cloud. Runs on your laptop, in CI or on your servers.
 
 </div>
 
-> **Status: pre-alpha.** IvoTrace is in its design and first-implementation phase.
-> This README describes the target product; the [roadmap](#roadmap) shows what
-> exists today and what is planned. Feedback and design partners are welcome.
+> **Status: pre-alpha.** The SQL engine (0.1) is implemented in this repository
+> but not released yet. The rest of this README describes the target product;
+> the [roadmap](#roadmap) shows what exists today and what is planned. Feedback
+> and design partners are welcome.
 
 ## Why IvoTrace?
 
@@ -44,13 +45,16 @@ IvoTrace reads the code you already have and turns it into **proof**:
 
 ## Quickstart
 
-> Target experience for the first release.
+IvoTrace is not on PyPI yet: install it from a clone of this repository.
 
 ```sh
-pip install ivotrace
+pip install .
 
-# Analyze a folder of SQL files and open an interactive lineage report
-ivotrace scan ./warehouse/sql --dialect oracle --output lineage.html
+# Analyze a folder of SQL files: provenance graph and offline HTML report
+ivotrace scan ./warehouse/sql --dialect oracle --output lineage.json --output lineage.html
+
+# What could not be analyzed, with file and line
+ivotrace coverage lineage.json
 
 # What breaks downstream if this column changes?
 ivotrace impact lineage.json --column sales.orders.amount
@@ -58,6 +62,8 @@ ivotrace impact lineage.json --column sales.orders.amount
 # Export to the OpenLineage standard (Marquez, DataHub, OpenMetadata…)
 ivotrace export lineage.json --format openlineage --output events.json
 ```
+
+See the [CLI reference](docs/CLI.md) for every command and option.
 
 ## Use cases
 
@@ -67,7 +73,8 @@ ivotrace export lineage.json --format openlineage --output events.json
 | **Review a change safely** | A pull request comment listing the tables, columns, reports and exports it affects |
 | **Migrate** SAS, PL/SQL or SSIS to modern SQL | Lineage of the old and new pipelines, and a [data diff](#data-diff) proving they return the same results |
 | **Answer an auditor** (BCBS 239, CSRD, GxP, VAT) | An evidence pack: the calculation chain of each figure, its controls, versions and approvals |
-| **Let AI agents explain data** | An [MCP server](#ai-agents-mcp): "Where does `net_revenue` come from?" answered from the lineage graph |
+| **Explain data in plain language** | A built-in [AI assistant](#ai-assistant): "Where does `net_revenue` come from?" answered from the lineage graph, with clickable sources |
+| **Let external AI agents use lineage** | An [MCP server](#ai-agents-mcp) for Claude, ChatGPT and other MCP clients |
 
 ## Features
 
@@ -90,7 +97,7 @@ Every node and edge points back to the **file, line and statement** it comes fro
 ### Impact analysis
 
 Walk the graph downstream from any table or column to see what a change would
-break. Run it as a GitHub or GitLab Action to comment on every pull request.
+break. A GitHub or GitLab Action that comments on every pull request is planned.
 
 ### Data diff
 
@@ -115,15 +122,40 @@ evidence-pack/
 Industry packs (BCBS 239, CSRD, VAT and e-invoicing, GxP, migration sign-off)
 add the structure and wording each regulator expects.
 
+### AI assistant
+
+An optional assistant, **off until an administrator connects a provider**:
+
+- **Explain** a column's origin, an impact analysis or a 300-line PL/SQL
+  procedure in plain language.
+- **Document** tables and columns: suggestions you review and approve, always
+  labeled as AI-generated.
+- **Summarize** the impact of a pull request for non-technical reviewers.
+
+How it stays trustworthy:
+
+- **Grounded in the graph.** The assistant never infers lineage. It calls the
+  same read-only tools as the MCP server and answers only from their results,
+  citing the datasets and columns it used.
+- **Your choice of model**, including a **local model** (Ollama, LM Studio,
+  vLLM) so that nothing leaves your network. Any OpenAI-compatible endpoint
+  works; Anthropic and Mistral are supported directly.
+- **You control what is sent**: metadata only (table and column names), or
+  metadata and SQL excerpts.
+- **Same permissions as the user**, and every request is recorded in the audit log.
+- AI-generated text is never used to compute lineage.
+
 ### AI agents (MCP)
 
 `ivotrace mcp` exposes the lineage graph to MCP clients as read-only tools:
 search a column, trace its origin, list its impact, explain a transformation.
-Agents read lineage metadata only, never your data.
+Agents read lineage metadata only, never your data. The built-in assistant uses
+the same tools.
 
 ### Open formats
 
-- A documented, versioned JSON format for the provenance graph.
+- A [documented, versioned JSON format](docs/GRAPH_FORMAT.md) for the provenance
+  graph, with a [JSON Schema](docs/graph-format.schema.json).
 - Export to [OpenLineage](https://openlineage.io) so IvoTrace can feed the
   catalog you already use instead of replacing it.
 
@@ -131,10 +163,10 @@ Agents read lineage metadata only, never your data.
 
 | Language | Status | Based on |
 | --- | --- | --- |
-| ANSI SQL, PostgreSQL, Oracle SQL, SQL Server (T-SQL), DuckDB, Snowflake, BigQuery | Planned: phase 1 | [sqlglot](https://github.com/tobymao/sqlglot) |
-| Oracle PL/SQL (procedures, packages) | Planned: phase 2 | IvoTrace parser |
-| SAS (DATA steps, PROC SQL, macros) | Planned: phase 2 | IvoTrace parser |
-| SSIS packages, Informatica mappings | Planned: phase 3 | XML readers |
+| ANSI SQL, PostgreSQL, Oracle SQL, SQL Server (T-SQL), DuckDB, Snowflake, BigQuery | Available: 0.1 (unreleased) | [sqlglot](https://github.com/tobymao/sqlglot) |
+| Oracle PL/SQL (procedures, packages) | Planned: 0.9 | IvoTrace parser |
+| SAS (DATA steps, PROC SQL, macros) | Planned: after 1.0 | IvoTrace parser |
+| SSIS packages, Informatica mappings | Planned: after 1.0 | XML readers |
 | COBOL, ABAP, Excel formulas | Wanted: contributions welcome | Plugins |
 
 Each language is a **plugin**. See [Write a parser plugin](#write-a-parser-plugin).
@@ -143,11 +175,11 @@ Each language is a **plugin**. See [Write a parser plugin](#write-a-parser-plugi
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Interfaces: CLI · CI Action · Web UI · MCP server            │
+│  Interfaces: CLI · CI Action · Web UI · AI assistant · MCP    │
 ├──────────────────────────────────────────────────────────────┤
 │  Evidence packs: BCBS 239 · CSRD · VAT · GxP · Migration      │
 ├──────────────────────────────────────────────────────────────┤
-│  Engines: impact · data diff (DuckDB) · docs (LLM) · audit    │
+│  Engines: impact · data diff (DuckDB) · AI tools · audit      │
 ├──────────────────────────────────────────────────────────────┤
 │  Provenance graph: open JSON format + OpenLineage export      │
 ├──────────────────────────────────────────────────────────────┤
@@ -172,29 +204,42 @@ cobol = "ivotrace_cobol:CobolParser"
 ```
 
 ```python
-from ivotrace.parsers import Parser, ParseResult
+from pathlib import Path
 
-class CobolParser(Parser):
-    name = "cobol"
-    file_patterns = ["*.cbl", "*.cob"]
+from ivotrace.parsers import ParseContext, ParseResult
 
-    def parse(self, path, text, context) -> ParseResult:
-        ...  # return datasets, columns, edges and coverage entries
+
+class CobolParser:
+    def __init__(self) -> None:
+        self.name = "cobol"
+        self.file_patterns = ["*.cbl", "*.cob"]
+
+    def parse(self, path: Path, text: str, context: ParseContext) -> ParseResult:
+        # Return datasets, transformations, edges and coverage entries.
+        return ParseResult()
 ```
 
-Every parser is tested against the shared **corpus**: real-world-style,
-anonymized code samples with their expected lineage. Coverage scores are public,
+See [Writing a parser](docs/WRITING_A_PARSER.md) and the complete
+[example plugin](docs/examples/mapping_parser.py).
+
+Every parser is tested against the shared **corpus**: synthetic code samples
+with their expected lineage, in [`corpus/`](corpus). Coverage scores are public,
 so you can see how much each contribution improves.
 
 ## Roadmap
 
-- [ ] **Phase 1: SQL engine.** CLI, column-level lineage for major SQL dialects,
+- [x] **0.1: SQL engine.** CLI, column-level lineage for major SQL dialects,
       coverage report, HTML report, JSON and OpenLineage export.
-- [ ] **Phase 2: Legacy.** PL/SQL and SAS parsers, impact analysis Action for
-      GitHub and GitLab, MCP server.
-- [ ] **Phase 3: Migration.** Web interface, DuckDB data diff, LLM-generated
-      documentation, SSIS and Informatica readers.
-- [ ] **Phase 4: Evidence.** Evidence pack format and the first industry pack.
+- [ ] **0.5: Server.** Web interface, accounts and roles, API tokens, Git
+      sources, scan history and comparison.
+- [ ] **0.9: Enterprise ready.** Database schema catalogs (PostgreSQL, SQL
+      Server, Oracle), OIDC single sign-on, OpenLineage push, CI Action, MCP
+      server, AI assistant ("Explain"), PL/SQL parser, Docker image, SBOM and
+      signed releases.
+- [ ] **1.0: First production release.** Stable formats and API, upgrade and
+      backup tooling, complete documentation.
+- [ ] **After 1.0:** assistant chat and AI documentation, SAS parser, SSIS and
+      Informatica readers, DuckDB data diff, evidence packs.
 
 ## Community and Enterprise editions
 
@@ -210,7 +255,7 @@ IvoTrace's engine is and stays open source.
 ## Contributing
 
 Parser plugins, corpus samples, bug reports and documentation are all welcome.
-Start with issues labeled `good first issue`.
+Start with issues labeled `good first issue` and read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - Write code, comments and documentation in English.
 - Use [Conventional Commits](https://www.conventionalcommits.org/).
