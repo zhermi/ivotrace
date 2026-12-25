@@ -13,3 +13,6 @@ is guessed through them.
   `ENTRY_ID` and `AMOUNT` are copied (`direct`) from `GL.LEDGER`, whose `ARCHIVED` column filters the
   rows (`filter`).
 - The block itself is reported as `PROCEDURAL_BLOCK` (lines 1-12).
+
+Reviewed on 2026-12-25: the maintainer walked through every edge and coverage entry against this
+description.

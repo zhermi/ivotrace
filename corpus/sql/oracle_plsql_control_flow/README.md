@@ -15,3 +15,6 @@ loop and the handler are not, which the `PROCEDURAL_BLOCK` entry (lines 1-17) st
 - `audit_pkg.update(...)` (line 12) is a procedure call, not an `UPDATE` statement: nothing is reported.
 - The `INSERT INTO ops.errors` of the exception handler (line 15) writes constants from `DUAL`: no source
   column.
+
+Reviewed on 2026-12-25: the maintainer walked through every edge and coverage entry against this
+description.
