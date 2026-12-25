@@ -58,7 +58,7 @@ src/ivotrace/
   scanner.py  file discovery, decoding and cross-file resolution
   cli.py      command-line interface
 corpus/       code samples with their expected lineage
-docs/         format, CLI and plugin documentation
+docs/         format, CLI and plugin documentation; adr/ architecture decisions
 scripts/      corpus and schema maintenance
 tests/        test suite
 ```
