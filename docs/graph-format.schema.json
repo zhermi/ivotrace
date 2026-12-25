@@ -1,0 +1,557 @@
+{
+  "$defs": {
+    "Column": {
+      "additionalProperties": false,
+      "description": "A column of a dataset.",
+      "properties": {
+        "data_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Type"
+        },
+        "id": {
+          "description": "'<dataset_id>#<column name>'.",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "ordinal": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0-based position when the column order is known.",
+          "title": "Ordinal"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Column",
+      "type": "object"
+    },
+    "CoverageEntry": {
+      "additionalProperties": false,
+      "description": "Something that could not be analyzed, or only partially.",
+      "properties": {
+        "code": {
+          "description": "Stable machine-readable reason, e.g. 'SELECT_STAR_UNRESOLVED'.",
+          "title": "Code",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceLocation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "parser": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parser"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "transformation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transformation Id"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "CoverageEntry",
+      "type": "object"
+    },
+    "Dataset": {
+      "additionalProperties": false,
+      "description": "A table, view, file, temporary table, CTE or query result.",
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/Column"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "defined_by": {
+          "description": "Ids of the transformations that create this dataset.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Defined By",
+          "type": "array"
+        },
+        "id": {
+          "description": "Stable identifier, e.g. 'oracle://SALES.ORDERS'.",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/DatasetKind"
+        },
+        "name": {
+          "description": "Human-readable qualified name.",
+          "title": "Name",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/DatasetOrigin"
+        },
+        "system": {
+          "description": "System or dialect namespace, e.g. 'oracle'.",
+          "title": "System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "system",
+        "origin"
+      ],
+      "title": "Dataset",
+      "type": "object"
+    },
+    "DatasetKind": {
+      "description": "What a dataset is.",
+      "enum": [
+        "table",
+        "view",
+        "file",
+        "temp",
+        "cte",
+        "query",
+        "external"
+      ],
+      "title": "DatasetKind",
+      "type": "string"
+    },
+    "DatasetOrigin": {
+      "description": "How IvoTrace learned about a dataset, from strongest to weakest evidence.",
+      "enum": [
+        "defined",
+        "catalog",
+        "referenced"
+      ],
+      "title": "DatasetOrigin",
+      "type": "string"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "description": "A provenance edge from a source column to a target column or dataset.",
+      "properties": {
+        "expression": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SQL of the derivation or of the controlling condition.",
+          "title": "Expression"
+        },
+        "kind": {
+          "$ref": "#/$defs/EdgeKind"
+        },
+        "source": {
+          "description": "Id of the source column.",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "description": "Id of the target column, or of the dataset (control edges).",
+          "title": "Target",
+          "type": "string"
+        },
+        "target_type": {
+          "$ref": "#/$defs/TargetType",
+          "default": "column"
+        },
+        "transformation_id": {
+          "title": "Transformation Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "kind",
+        "transformation_id"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "EdgeKind": {
+      "description": "How a source column contributes to a target.",
+      "enum": [
+        "direct",
+        "transform",
+        "aggregate",
+        "filter",
+        "join",
+        "unknown"
+      ],
+      "title": "EdgeKind",
+      "type": "string"
+    },
+    "FileInfo": {
+      "additionalProperties": false,
+      "description": "A file that was analyzed.",
+      "properties": {
+        "dialect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dialect"
+        },
+        "encoding": {
+          "title": "Encoding",
+          "type": "string"
+        },
+        "parser": {
+          "title": "Parser",
+          "type": "string"
+        },
+        "path": {
+          "description": "Path relative to the scan root, with '/' separators.",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "description": "Size in bytes.",
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        },
+        "statements": {
+          "default": 0,
+          "description": "Number of statements found.",
+          "minimum": 0,
+          "title": "Statements",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size",
+        "parser",
+        "encoding"
+      ],
+      "title": "FileInfo",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "description": "Provenance of the graph itself.",
+      "properties": {
+        "catalog_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the schema catalog file used, if any.",
+          "title": "Catalog Sha256"
+        },
+        "dialect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dialect"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/FileInfo"
+          },
+          "title": "Files",
+          "type": "array"
+        },
+        "generated_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO 8601 UTC timestamp; null unless requested, to keep output reproducible.",
+          "title": "Generated At"
+        },
+        "generator": {
+          "default": "ivotrace",
+          "title": "Generator",
+          "type": "string"
+        },
+        "ivotrace_version": {
+          "title": "Ivotrace Version",
+          "type": "string"
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Git commit of the analyzed sources, when available.",
+          "title": "Source Commit"
+        },
+        "source_dirty": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "True when the Git working tree had uncommitted changes.",
+          "title": "Source Dirty"
+        }
+      },
+      "required": [
+        "ivotrace_version"
+      ],
+      "title": "Metadata",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "Severity of a coverage entry.",
+      "enum": [
+        "info",
+        "warning",
+        "error"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SourceLocation": {
+      "additionalProperties": false,
+      "description": "A span of source code. Lines are 1-based and inclusive.",
+      "properties": {
+        "end_line": {
+          "minimum": 1,
+          "title": "End Line",
+          "type": "integer"
+        },
+        "file": {
+          "description": "Path relative to the scan root, with '/' separators.",
+          "title": "File",
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "statement_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0-based index of the statement in the file.",
+          "title": "Statement Index"
+        }
+      },
+      "required": [
+        "file",
+        "start_line",
+        "end_line"
+      ],
+      "title": "SourceLocation",
+      "type": "object"
+    },
+    "TargetType": {
+      "description": "Whether an edge points to a column or to a whole dataset.",
+      "enum": [
+        "column",
+        "dataset"
+      ],
+      "title": "TargetType",
+      "type": "string"
+    },
+    "Transformation": {
+      "additionalProperties": false,
+      "description": "One statement that reads and/or produces datasets.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "parser": {
+          "description": "Name of the parser plugin that produced it.",
+          "title": "Parser",
+          "type": "string"
+        },
+        "source_location": {
+          "$ref": "#/$defs/SourceLocation"
+        },
+        "sources": {
+          "description": "Ids of the datasets read.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "sql": {
+          "description": "Normalized text of the statement.",
+          "title": "Sql",
+          "type": "string"
+        },
+        "statement_kind": {
+          "description": "e.g. 'select', 'insert_select', 'create_view'.",
+          "title": "Statement Kind",
+          "type": "string"
+        },
+        "targets": {
+          "description": "Ids of the datasets written.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "parser",
+        "statement_kind",
+        "source_location",
+        "sql"
+      ],
+      "title": "Transformation",
+      "type": "object"
+    }
+  },
+  "$id": "urn:ivotrace:schema:graph-format:1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The complete provenance graph, as serialized in ``lineage.json``.",
+  "properties": {
+    "coverage": {
+      "items": {
+        "$ref": "#/$defs/CoverageEntry"
+      },
+      "title": "Coverage",
+      "type": "array"
+    },
+    "datasets": {
+      "items": {
+        "$ref": "#/$defs/Dataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "format_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Format Version",
+      "type": "integer"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "transformations": {
+      "items": {
+        "$ref": "#/$defs/Transformation"
+      },
+      "title": "Transformations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "metadata"
+  ],
+  "title": "ProvenanceGraph",
+  "type": "object"
+}

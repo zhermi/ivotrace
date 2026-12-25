@@ -161,3 +161,24 @@ def test_loads_rejects_invalid_input(text: str, message: str) -> None:
 def test_serialized_keys_are_sorted() -> None:
     data = json.loads(dumps(_graph(_sample_fragment())))
     assert list(data) == sorted(data)
+
+
+def test_published_json_schema_is_up_to_date() -> None:
+    from pathlib import Path
+
+    from ivotrace.graph.schema import graph_json_schema_text
+
+    path = Path(__file__).resolve().parent.parent / "docs" / "graph-format.schema.json"
+    assert path.read_text(encoding="utf-8") == graph_json_schema_text(), (
+        "docs/graph-format.schema.json is outdated: run scripts/gen_schema.py"
+    )
+
+
+def test_scanned_graph_validates_against_published_schema(warehouse_graph) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    from jsonschema import Draft202012Validator
+
+    from ivotrace.graph.schema import graph_json_schema
+
+    Draft202012Validator(graph_json_schema()).validate(json.loads(dumps(warehouse_graph)))

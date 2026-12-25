@@ -7,7 +7,7 @@ from typing import Any
 
 from ivotrace.graph.model import ProvenanceGraph
 
-SCHEMA_ID = "https://ivotrace.dev/schemas/graph-format-1.schema.json"
+SCHEMA_ID = "urn:ivotrace:schema:graph-format:1"
 
 
 def graph_json_schema() -> dict[str, Any]:
