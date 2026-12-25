@@ -96,5 +96,5 @@ columns). For security issues, see [SECURITY.md](SECURITY.md) instead.
 ## License
 
 By contributing, you agree that your contributions are licensed under the
-[Apache License 2.0](LICENSE). The license does not grant any right to use
+[MIT License](LICENSE). The license does not grant any right to use
 the IvoTrace or Ivoli names and logos.

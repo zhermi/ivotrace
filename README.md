@@ -200,7 +200,7 @@ so you can see how much each contribution improves.
 
 IvoTrace's engine is and stays open source.
 
-| Community (Apache 2.0) | Enterprise |
+| Community (MIT) | Enterprise |
 | --- | --- |
 | All parsers, CLI, provenance format | Multi-user web interface, SSO, roles |
 | OpenLineage, HTML and JSON exports | Industry evidence packs |
@@ -218,4 +218,4 @@ Start with issues labeled `good first issue`.
 
 ## License
 
-[Apache License 2.0](LICENSE). IvoTrace and Ivoli are trademarks of their owner; the license does not grant rights to use them.
+[MIT License](LICENSE). IvoTrace and Ivoli are trademarks of their owner; the license does not grant rights to use them.

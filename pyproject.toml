@@ -7,8 +7,8 @@ name = "ivotrace"
 dynamic = ["version"]
 description = "Open-source data provenance engine: column-level lineage from your code, impact analysis and audit evidence."
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Ivoli" }]
 keywords = ["lineage", "data-lineage", "sql", "provenance", "openlineage", "impact-analysis"]
@@ -55,7 +55,7 @@ path = "src/ivotrace/__init__.py"
 packages = ["src/ivotrace"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/", "tests/", "corpus/", "docs/", "scripts/", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md"]
+include = ["src/", "tests/", "corpus/", "docs/", "scripts/", "LICENSE", "README.md", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -10,8 +10,9 @@ used only by the test suite to validate the events produced by
 | `SchemaDatasetFacet.json` | https://openlineage.io/spec/facets/1-1-1/SchemaDatasetFacet.json |
 | `ColumnLineageDatasetFacet.json` | https://openlineage.io/spec/facets/1-2-0/ColumnLineageDatasetFacet.json |
 
-Copyright The OpenLineage Authors, licensed under the Apache License 2.0
-(https://github.com/OpenLineage/OpenLineage/blob/main/LICENSE). They are not
+Copyright The OpenLineage Authors, licensed under the Apache License 2.0 (copy
+in [LICENSE](LICENSE), source:
+https://github.com/OpenLineage/OpenLineage/blob/main/LICENSE). They are not
 part of the IvoTrace package.
 
 To update them, download the new versions to this folder and run the tests.
