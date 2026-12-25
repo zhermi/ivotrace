@@ -9,6 +9,9 @@ Open-source data provenance engine: column-level lineage from your code,
 impact analysis, migration proofs and audit evidence.<br>
 No agent in production. No cloud. Runs on your laptop, in CI or on your servers.
 
+[![CI](https://github.com/zhermi/ivotrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zhermi/ivotrace/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 [Quickstart](#quickstart) ·
 [Use cases](#use-cases) ·
 [Supported languages](#supported-languages) ·
