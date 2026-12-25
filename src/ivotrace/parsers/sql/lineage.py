@@ -96,6 +96,19 @@ def _conjuncts(node: exp.Expression) -> list[exp.Expression]:
     return [node]
 
 
+def _has_outer_join_mark(node: exp.Expression) -> bool:
+    """Whether ``node`` uses Oracle's ``(+)`` mark, outside nested queries."""
+    if isinstance(node, (exp.Select, exp.Subquery)):
+        return False
+    if isinstance(node, exp.Column) and node.args.get("join_mark"):
+        return True
+    return any(_has_outer_join_mark(child) for child in node.iter_expressions())
+
+
+# Functions whose value is computed from several rows although they are not aggregates.
+_MULTI_ROW_FUNCTIONS = frozenset({"SYS_CONNECT_BY_PATH"})
+
+
 def _unwrap(node: exp.Expression) -> exp.Expression:
     while isinstance(node, (exp.Alias, exp.Paren)):
         node = node.this
@@ -602,7 +615,10 @@ class StatementAnalyzer:
                     scope.projection_aliases.setdefault(out.name, out)
 
         # Row-deciding clauses: control lineage.
-        for key in ("where", "having", "qualify"):
+        where = node.args.get("where")
+        if where is not None:
+            result.controls.extend(self._where_controls(where.this, scope, scope_ctes))
+        for key in ("having", "qualify"):
             clause = node.args.get(key)
             if clause is not None:
                 result.controls.extend(
@@ -810,7 +826,9 @@ class StatementAnalyzer:
                 for ref in self._resolve(sub, scope, ctes):
                     refs.append(ref.with_kind(compose(kind, ref.kind)))
                 return
-            if isinstance(sub, (exp.Window, exp.AggFunc)):
+            if isinstance(sub, (exp.Window, exp.AggFunc)) or (
+                isinstance(sub, exp.Anonymous) and str(sub.this).upper() in _MULTI_ROW_FUNCTIONS
+            ):
                 kind = EdgeKind.AGGREGATE
             elif kind is EdgeKind.DIRECT and sub is not node:
                 kind = EdgeKind.TRANSFORM
@@ -844,6 +862,47 @@ class StatementAnalyzer:
                 ref_kind = EdgeKind.UNKNOWN if ref.kind is EdgeKind.UNKNOWN else kind
                 controls.append(Ref(ref.column_id, ref.dataset_id, ref_kind, text))
         return controls
+
+    def _where_controls(
+        self, node: exp.Expression, scope: Scope, ctes: dict[str, _Cte]
+    ) -> list[Ref]:
+        """Control lineage of a ``WHERE`` clause, one conjunct at a time.
+
+        A join condition written in ``WHERE`` (comma joins, Oracle ``(+)``,
+        ``UPDATE ... FROM``, ``DELETE ... USING``) is a ``join``; every other
+        condition is a ``filter``.
+        """
+        controls: list[Ref] = []
+        for part in _conjuncts(node):
+            kind = EdgeKind.JOIN if self._is_join_condition(part, scope) else EdgeKind.FILTER
+            controls.extend(self._control_refs(part, scope, ctes, kind, split=False))
+        return controls
+
+    def _is_join_condition(self, part: exp.Expression, scope: Scope) -> bool:
+        """Whether a ``WHERE`` conjunct matches rows of two relations of this query block.
+
+        True for a condition with Oracle's ``(+)`` outer-join mark, and for an
+        equality between qualified columns of two different relations of
+        ``scope``. A correlation with an outer query, an unqualified column or
+        any other predicate stays a filter.
+        """
+        if _has_outer_join_mark(part):
+            return True
+        part = _unwrap(part)
+        if not isinstance(part, exp.EQ):
+            return False
+        owners: list[int] = []
+        for side in (_unwrap(part.this), _unwrap(part.expression)):
+            if not isinstance(side, exp.Column):
+                return False
+            qualifier = self._qualifier(side)
+            matching = [
+                i for i, r in enumerate(scope.relations) if qualifier and r.matches(qualifier)
+            ]
+            if len(matching) != 1:
+                return False
+            owners.append(matching[0])
+        return owners[0] != owners[1]
 
     _pending_controls: list[Ref]
     _alias_first: bool = False
@@ -1399,7 +1458,7 @@ class StatementAnalyzer:
                 self._edge(ref, column_id(target_id, col))
         where = node.args.get("where")
         if where is not None:
-            controls.extend(self._control_refs(where.this, scope, ctes, EdgeKind.FILTER))
+            controls.extend(self._where_controls(where.this, scope, ctes))
         for ref in controls:
             self._edge(ref, target_id, target_type=TargetType.DATASET)
         self._flush_pending(target_id)
@@ -1483,7 +1542,7 @@ class StatementAnalyzer:
                 scope.relations.append(relation)
         where = node.args.get("where")
         if where is not None:
-            for ref in self._control_refs(where.this, scope, ctes, EdgeKind.FILTER):
+            for ref in self._where_controls(where.this, scope, ctes):
                 self._edge(ref, target_id, target_type=TargetType.DATASET)
         self._flush_pending(target_id)
         return "delete"

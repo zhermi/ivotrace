@@ -21,10 +21,10 @@
   },
   "edges": [
     "postgres://billing.invoices#amount_net -> postgres://billing.invoices#amount_due [transform]",
-    "postgres://billing.invoices#country -> postgres://billing.invoices [filter]",
+    "postgres://billing.invoices#country -> postgres://billing.invoices [join]",
     "postgres://billing.invoices#status -> postgres://billing.invoices [filter]",
     "postgres://ref.vat_rates#code -> postgres://billing.invoices#vat_code [direct]",
-    "postgres://ref.vat_rates#country -> postgres://billing.invoices [filter]",
+    "postgres://ref.vat_rates#country -> postgres://billing.invoices [join]",
     "postgres://ref.vat_rates#rate -> postgres://billing.invoices#amount_due [transform]"
   ],
   "coverage": []

@@ -6,6 +6,18 @@ All notable changes to IvoTrace are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- SQL: a join condition written in `WHERE` (comma joins, Oracle `(+)`,
+  `UPDATE ... FROM`, `DELETE ... USING`) is now a `join` edge instead of a
+  `filter` edge. Oracle `SYS_CONNECT_BY_PATH` is now an `aggregate` instead of
+  a `transform`, because it reads every ancestor row.
+
+### Added
+
+- Corpus case `where_join_conditions`. The 38 cases released in 0.1.0 have
+  all been checked against a lineage derived independently from the SQL.
+
 ## [0.1.0] - 2026-12-25
 
 First public alpha: the SQL engine and the command-line interface.

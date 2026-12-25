@@ -1,0 +1,53 @@
+{
+  "datasets": {
+    "ansi://crm.agents": {
+      "kind": "table",
+      "columns": [
+        "agent_id",
+        "region"
+      ]
+    },
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "agent_id",
+        "customer_id",
+        "name"
+      ]
+    },
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "customer_id",
+        "order_id"
+      ]
+    },
+    "ansi://sales.returns": {
+      "kind": "table",
+      "columns": [
+        "order_id"
+      ]
+    },
+    "ansi://{orders.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "order_id",
+        "customer_name"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://crm.agents#agent_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://crm.agents#region -> ansi://{orders.sql:1}/query [filter]",
+    "ansi://crm.customers#agent_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://crm.customers#customer_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://crm.customers#name -> ansi://{orders.sql:1}/query#customer_name [direct]",
+    "ansi://sales.orders#amount -> ansi://{orders.sql:1}/query [filter]",
+    "ansi://sales.orders#customer_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://sales.orders#order_id -> ansi://{orders.sql:1}/query [filter]",
+    "ansi://sales.orders#order_id -> ansi://{orders.sql:1}/query#order_id [direct]",
+    "ansi://sales.returns#order_id -> ansi://{orders.sql:1}/query [filter]"
+  ],
+  "coverage": []
+}
