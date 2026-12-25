@@ -1,0 +1,36 @@
+{
+  "datasets": {
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "country_code",
+        "id",
+        "name"
+      ]
+    },
+    "ansi://dw.customer_dim": {
+      "kind": "table",
+      "columns": [
+        "customer_key",
+        "customer_name",
+        "country"
+      ]
+    },
+    "ansi://dw.unknown_target": {
+      "kind": "table",
+      "columns": [
+        "*"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://crm.customers#country_code -> ansi://dw.customer_dim#country [direct]",
+    "ansi://crm.customers#id -> ansi://dw.customer_dim#customer_key [direct]",
+    "ansi://crm.customers#id -> ansi://dw.unknown_target#* [unknown]",
+    "ansi://crm.customers#name -> ansi://dw.customer_dim#customer_name [direct]",
+    "ansi://crm.customers#name -> ansi://dw.unknown_target#* [unknown]"
+  ],
+  "coverage": [
+    "INSERT_TARGET_COLUMNS_UNKNOWN load.sql:5"
+  ]
+}

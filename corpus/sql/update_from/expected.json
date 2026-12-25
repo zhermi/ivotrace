@@ -1,0 +1,31 @@
+{
+  "datasets": {
+    "postgres://billing.invoices": {
+      "kind": "table",
+      "columns": [
+        "amount_due",
+        "amount_net",
+        "country",
+        "status",
+        "vat_code"
+      ]
+    },
+    "postgres://ref.vat_rates": {
+      "kind": "table",
+      "columns": [
+        "code",
+        "country",
+        "rate"
+      ]
+    }
+  },
+  "edges": [
+    "postgres://billing.invoices#amount_net -> postgres://billing.invoices#amount_due [transform]",
+    "postgres://billing.invoices#country -> postgres://billing.invoices [filter]",
+    "postgres://billing.invoices#status -> postgres://billing.invoices [filter]",
+    "postgres://ref.vat_rates#code -> postgres://billing.invoices#vat_code [direct]",
+    "postgres://ref.vat_rates#country -> postgres://billing.invoices [filter]",
+    "postgres://ref.vat_rates#rate -> postgres://billing.invoices#amount_due [transform]"
+  ],
+  "coverage": []
+}

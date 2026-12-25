@@ -1,0 +1,30 @@
+{
+  "datasets": {
+    "oracle://DWH.CUSTOMER_DIM": {
+      "kind": "table",
+      "columns": [
+        "CITY",
+        "CUSTOMER_ID",
+        "CUSTOMER_NAME"
+      ]
+    },
+    "oracle://STG.CUSTOMERS": {
+      "kind": "table",
+      "columns": [
+        "CITY",
+        "CUST_ID",
+        "CUST_NAME",
+        "LOAD_DATE"
+      ]
+    }
+  },
+  "edges": [
+    "oracle://DWH.CUSTOMER_DIM#CUSTOMER_ID -> oracle://DWH.CUSTOMER_DIM [join]",
+    "oracle://STG.CUSTOMERS#CITY -> oracle://DWH.CUSTOMER_DIM#CITY [transform]",
+    "oracle://STG.CUSTOMERS#CUST_ID -> oracle://DWH.CUSTOMER_DIM [join]",
+    "oracle://STG.CUSTOMERS#CUST_ID -> oracle://DWH.CUSTOMER_DIM#CUSTOMER_ID [direct]",
+    "oracle://STG.CUSTOMERS#CUST_NAME -> oracle://DWH.CUSTOMER_DIM#CUSTOMER_NAME [direct]",
+    "oracle://STG.CUSTOMERS#LOAD_DATE -> oracle://DWH.CUSTOMER_DIM [filter]"
+  ],
+  "coverage": []
+}

@@ -1,0 +1,33 @@
+{
+  "datasets": {
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "store_id"
+      ]
+    },
+    "ansi://sales.stores": {
+      "kind": "table",
+      "columns": [
+        "region",
+        "store_id"
+      ]
+    },
+    "ansi://{regions.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "region",
+        "total_with_vat"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://sales.orders#amount -> ansi://{regions.sql:1}/query#total_with_vat [aggregate]",
+    "ansi://sales.orders#store_id -> ansi://{regions.sql:1}/query [join]",
+    "ansi://sales.stores#region -> ansi://{regions.sql:1}/query [filter]",
+    "ansi://sales.stores#region -> ansi://{regions.sql:1}/query#region [direct]",
+    "ansi://sales.stores#store_id -> ansi://{regions.sql:1}/query [join]"
+  ],
+  "coverage": []
+}

@@ -1,0 +1,26 @@
+{
+  "datasets": {
+    "oracle://DWH.ORDERS": {
+      "kind": "table",
+      "columns": [
+        "AMOUNT",
+        "ORDER_ID"
+      ]
+    },
+    "oracle://STG.ORDERS": {
+      "kind": "table",
+      "columns": [
+        "AMOUNT",
+        "ORDER_ID"
+      ]
+    }
+  },
+  "edges": [
+    "oracle://STG.ORDERS#AMOUNT -> oracle://DWH.ORDERS#AMOUNT [direct]",
+    "oracle://STG.ORDERS#ORDER_ID -> oracle://DWH.ORDERS#ORDER_ID [direct]"
+  ],
+  "coverage": [
+    "DYNAMIC_SQL reload.sql:2",
+    "PROCEDURAL_BLOCK reload.sql:1"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "datasets": {
+    "snowflake://ANALYTICS.LATEST_CUSTOMER_EVENT": {
+      "kind": "table",
+      "columns": [
+        "CUSTOMER_ID",
+        "DEVICE_OS",
+        "EVENT_TS"
+      ]
+    },
+    "snowflake://RAW.EVENTS": {
+      "kind": "table",
+      "columns": [
+        "CUSTOMER_ID",
+        "EVENT_TS",
+        "PAYLOAD"
+      ]
+    }
+  },
+  "edges": [
+    "snowflake://RAW.EVENTS#CUSTOMER_ID -> snowflake://ANALYTICS.LATEST_CUSTOMER_EVENT [filter]",
+    "snowflake://RAW.EVENTS#CUSTOMER_ID -> snowflake://ANALYTICS.LATEST_CUSTOMER_EVENT#CUSTOMER_ID [direct]",
+    "snowflake://RAW.EVENTS#EVENT_TS -> snowflake://ANALYTICS.LATEST_CUSTOMER_EVENT [filter]",
+    "snowflake://RAW.EVENTS#EVENT_TS -> snowflake://ANALYTICS.LATEST_CUSTOMER_EVENT#EVENT_TS [direct]",
+    "snowflake://RAW.EVENTS#PAYLOAD -> snowflake://ANALYTICS.LATEST_CUSTOMER_EVENT#DEVICE_OS [transform]"
+  ],
+  "coverage": []
+}

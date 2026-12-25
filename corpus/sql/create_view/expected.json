@@ -1,0 +1,27 @@
+{
+  "datasets": {
+    "ansi://billing.invoices": {
+      "kind": "table",
+      "columns": [
+        "amount_net",
+        "number",
+        "vat_rate"
+      ]
+    },
+    "ansi://finance.v_invoices": {
+      "kind": "view",
+      "columns": [
+        "invoice_no",
+        "net_amount",
+        "vat_amount"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://billing.invoices#amount_net -> ansi://finance.v_invoices#net_amount [direct]",
+    "ansi://billing.invoices#amount_net -> ansi://finance.v_invoices#vat_amount [transform]",
+    "ansi://billing.invoices#number -> ansi://finance.v_invoices#invoice_no [direct]",
+    "ansi://billing.invoices#vat_rate -> ansi://finance.v_invoices#vat_amount [transform]"
+  ],
+  "coverage": []
+}

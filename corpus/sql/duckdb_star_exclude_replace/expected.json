@@ -1,0 +1,27 @@
+{
+  "datasets": {
+    "duckdb://customers": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "name",
+        "ssn",
+        "credit_limit"
+      ]
+    },
+    "duckdb://customers_public": {
+      "kind": "view",
+      "columns": [
+        "id",
+        "name",
+        "credit_limit"
+      ]
+    }
+  },
+  "edges": [
+    "duckdb://customers#credit_limit -> duckdb://customers_public#credit_limit [transform]",
+    "duckdb://customers#id -> duckdb://customers_public#id [direct]",
+    "duckdb://customers#name -> duckdb://customers_public#name [direct]"
+  ],
+  "coverage": []
+}

@@ -1,0 +1,5 @@
+tables:
+  dw.customer_dim:
+    customer_key: integer
+    customer_name: varchar(80)
+    country: char(2)

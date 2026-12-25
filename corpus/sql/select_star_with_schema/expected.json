@@ -1,0 +1,48 @@
+{
+  "datasets": {
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "name",
+        "email"
+      ]
+    },
+    "ansi://crm.customers_copy": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "name",
+        "email"
+      ]
+    },
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "customer_id"
+      ]
+    },
+    "ansi://{copy.sql:4}/query": {
+      "kind": "query",
+      "columns": [
+        "id",
+        "name",
+        "email",
+        "amount"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://crm.customers#email -> ansi://crm.customers_copy#email [direct]",
+    "ansi://crm.customers#email -> ansi://{copy.sql:4}/query#email [direct]",
+    "ansi://crm.customers#id -> ansi://crm.customers_copy#id [direct]",
+    "ansi://crm.customers#id -> ansi://{copy.sql:4}/query [join]",
+    "ansi://crm.customers#id -> ansi://{copy.sql:4}/query#id [direct]",
+    "ansi://crm.customers#name -> ansi://crm.customers_copy#name [direct]",
+    "ansi://crm.customers#name -> ansi://{copy.sql:4}/query#name [direct]",
+    "ansi://sales.orders#amount -> ansi://{copy.sql:4}/query#amount [direct]",
+    "ansi://sales.orders#customer_id -> ansi://{copy.sql:4}/query [join]"
+  ],
+  "coverage": []
+}

@@ -1,0 +1,31 @@
+{
+  "datasets": {
+    "oracle://HR.EMPLOYEES": {
+      "kind": "table",
+      "columns": [
+        "EMP_ID",
+        "LAST_NAME",
+        "MANAGER_ID"
+      ]
+    },
+    "oracle://{hierarchy.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "EMP_ID",
+        "MANAGER_ID",
+        "DEPTH",
+        "CHAIN"
+      ]
+    }
+  },
+  "edges": [
+    "oracle://HR.EMPLOYEES#EMP_ID -> oracle://{hierarchy.sql:1}/query [filter]",
+    "oracle://HR.EMPLOYEES#EMP_ID -> oracle://{hierarchy.sql:1}/query#EMP_ID [direct]",
+    "oracle://HR.EMPLOYEES#LAST_NAME -> oracle://{hierarchy.sql:1}/query#CHAIN [transform]",
+    "oracle://HR.EMPLOYEES#MANAGER_ID -> oracle://{hierarchy.sql:1}/query [filter]",
+    "oracle://HR.EMPLOYEES#MANAGER_ID -> oracle://{hierarchy.sql:1}/query#MANAGER_ID [direct]"
+  ],
+  "coverage": [
+    "HIERARCHICAL_QUERY_PARTIAL hierarchy.sql:6"
+  ]
+}

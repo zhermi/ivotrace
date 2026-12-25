@@ -1,0 +1,57 @@
+{
+  "datasets": {
+    "ansi://catalog.products": {
+      "kind": "table",
+      "columns": [
+        "label",
+        "product_id"
+      ]
+    },
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "customer_id",
+        "name"
+      ]
+    },
+    "ansi://logistics.shipments": {
+      "kind": "table",
+      "columns": [
+        "carrier",
+        "order_id",
+        "status"
+      ]
+    },
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "customer_id",
+        "order_id",
+        "product_id"
+      ]
+    },
+    "ansi://{orders.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "order_id",
+        "customer_name",
+        "product_label",
+        "carrier"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://catalog.products#label -> ansi://{orders.sql:1}/query#product_label [direct]",
+    "ansi://catalog.products#product_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://crm.customers#customer_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://crm.customers#name -> ansi://{orders.sql:1}/query#customer_name [direct]",
+    "ansi://logistics.shipments#carrier -> ansi://{orders.sql:1}/query#carrier [direct]",
+    "ansi://logistics.shipments#order_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://logistics.shipments#status -> ansi://{orders.sql:1}/query [join]",
+    "ansi://sales.orders#customer_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://sales.orders#order_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://sales.orders#order_id -> ansi://{orders.sql:1}/query#order_id [direct]",
+    "ansi://sales.orders#product_id -> ansi://{orders.sql:1}/query [join]"
+  ],
+  "coverage": []
+}

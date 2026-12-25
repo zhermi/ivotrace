@@ -1,0 +1,41 @@
+{
+  "datasets": {
+    "tsql://dbo.customeractivity": {
+      "kind": "table",
+      "columns": [
+        "customerid",
+        "recentamount"
+      ]
+    },
+    "tsql://dbo.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "customerid",
+        "orderdate",
+        "orderid"
+      ]
+    },
+    "tsql://temp/activity.sql/#recent_orders": {
+      "kind": "temp",
+      "columns": [
+        "orderid",
+        "customerid",
+        "amount"
+      ]
+    }
+  },
+  "edges": [
+    "tsql://dbo.orders#amount -> tsql://temp/activity.sql/#recent_orders#amount [direct]",
+    "tsql://dbo.orders#customerid -> tsql://temp/activity.sql/#recent_orders#customerid [direct]",
+    "tsql://dbo.orders#orderdate -> tsql://temp/activity.sql/#recent_orders [filter]",
+    "tsql://dbo.orders#orderid -> tsql://temp/activity.sql/#recent_orders#orderid [direct]",
+    "tsql://temp/activity.sql/#recent_orders#amount -> tsql://dbo.customeractivity#recentamount [aggregate]",
+    "tsql://temp/activity.sql/#recent_orders#customerid -> tsql://dbo.customeractivity [filter]",
+    "tsql://temp/activity.sql/#recent_orders#customerid -> tsql://dbo.customeractivity#customerid [direct]"
+  ],
+  "coverage": [
+    "STATEMENT_IGNORED activity.sql:1",
+    "STATEMENT_IGNORED activity.sql:13"
+  ]
+}

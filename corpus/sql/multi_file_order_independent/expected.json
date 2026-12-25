@@ -1,0 +1,38 @@
+{
+  "datasets": {
+    "ansi://core.accounts": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "balance",
+        "opened_on"
+      ]
+    },
+    "ansi://core.v_accounts": {
+      "kind": "view",
+      "columns": [
+        "id",
+        "balance",
+        "opened_on"
+      ]
+    },
+    "ansi://report.kpi": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "balance",
+        "opened_on"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://core.accounts#balance -> ansi://core.v_accounts [filter]",
+    "ansi://core.accounts#balance -> ansi://core.v_accounts#balance [direct]",
+    "ansi://core.accounts#id -> ansi://core.v_accounts#id [direct]",
+    "ansi://core.accounts#opened_on -> ansi://core.v_accounts#opened_on [direct]",
+    "ansi://core.v_accounts#balance -> ansi://report.kpi#balance [direct]",
+    "ansi://core.v_accounts#id -> ansi://report.kpi#id [direct]",
+    "ansi://core.v_accounts#opened_on -> ansi://report.kpi#opened_on [direct]"
+  ],
+  "coverage": []
+}

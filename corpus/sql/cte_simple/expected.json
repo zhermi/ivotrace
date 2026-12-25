@@ -1,0 +1,38 @@
+{
+  "datasets": {
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "customer_id",
+        "order_date",
+        "order_id"
+      ]
+    },
+    "ansi://{recent.sql:1}/cte/recent": {
+      "kind": "cte",
+      "columns": [
+        "order_id",
+        "customer_id",
+        "amount"
+      ]
+    },
+    "ansi://{recent.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "customer_id",
+        "recent_amount"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://sales.orders#amount -> ansi://{recent.sql:1}/cte/recent#amount [direct]",
+    "ansi://sales.orders#customer_id -> ansi://{recent.sql:1}/cte/recent#customer_id [direct]",
+    "ansi://sales.orders#order_date -> ansi://{recent.sql:1}/cte/recent [filter]",
+    "ansi://sales.orders#order_id -> ansi://{recent.sql:1}/cte/recent#order_id [direct]",
+    "ansi://{recent.sql:1}/cte/recent#amount -> ansi://{recent.sql:1}/query#recent_amount [aggregate]",
+    "ansi://{recent.sql:1}/cte/recent#customer_id -> ansi://{recent.sql:1}/query [filter]",
+    "ansi://{recent.sql:1}/cte/recent#customer_id -> ansi://{recent.sql:1}/query#customer_id [direct]"
+  ],
+  "coverage": []
+}

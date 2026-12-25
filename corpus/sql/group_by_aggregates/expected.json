@@ -1,0 +1,33 @@
+{
+  "datasets": {
+    "ansi://dw.customer_stats": {
+      "kind": "table",
+      "columns": [
+        "customer_id",
+        "order_count",
+        "product_count",
+        "total_amount",
+        "avg_amount",
+        "last_order"
+      ]
+    },
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "customer_id",
+        "order_date",
+        "product_id"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://sales.orders#amount -> ansi://dw.customer_stats#avg_amount [aggregate]",
+    "ansi://sales.orders#amount -> ansi://dw.customer_stats#total_amount [aggregate]",
+    "ansi://sales.orders#customer_id -> ansi://dw.customer_stats [filter]",
+    "ansi://sales.orders#customer_id -> ansi://dw.customer_stats#customer_id [direct]",
+    "ansi://sales.orders#order_date -> ansi://dw.customer_stats#last_order [aggregate]",
+    "ansi://sales.orders#product_id -> ansi://dw.customer_stats#product_count [aggregate]"
+  ],
+  "coverage": []
+}

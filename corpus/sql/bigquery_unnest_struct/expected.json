@@ -1,0 +1,30 @@
+{
+  "datasets": {
+    "bigquery://shop.sales.orders": {
+      "kind": "table",
+      "columns": [
+        "customer",
+        "items",
+        "order_id"
+      ]
+    },
+    "bigquery://{lines.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "order_id",
+        "sku",
+        "line_amount",
+        "city"
+      ]
+    }
+  },
+  "edges": [
+    "bigquery://shop.sales.orders#customer -> bigquery://{lines.sql:1}/query#city [transform]",
+    "bigquery://shop.sales.orders#items -> bigquery://{lines.sql:1}/query#line_amount [transform]",
+    "bigquery://shop.sales.orders#items -> bigquery://{lines.sql:1}/query#sku [transform]",
+    "bigquery://shop.sales.orders#order_id -> bigquery://{lines.sql:1}/query#order_id [direct]"
+  ],
+  "coverage": [
+    "TABLE_FUNCTION lines.sql:5"
+  ]
+}

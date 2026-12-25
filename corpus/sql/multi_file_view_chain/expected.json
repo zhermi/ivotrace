@@ -1,0 +1,45 @@
+{
+  "datasets": {
+    "ansi://mart.v_revenue": {
+      "kind": "view",
+      "columns": [
+        "order_date",
+        "revenue"
+      ]
+    },
+    "ansi://raw.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "order_id",
+        "ordered_at"
+      ]
+    },
+    "ansi://report.revenue_snapshot": {
+      "kind": "table",
+      "columns": [
+        "order_date",
+        "revenue"
+      ]
+    },
+    "ansi://stg.v_orders": {
+      "kind": "view",
+      "columns": [
+        "order_id",
+        "amount",
+        "order_date"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://mart.v_revenue#order_date -> ansi://report.revenue_snapshot#order_date [direct]",
+    "ansi://mart.v_revenue#revenue -> ansi://report.revenue_snapshot#revenue [direct]",
+    "ansi://raw.orders#amount -> ansi://stg.v_orders#amount [direct]",
+    "ansi://raw.orders#order_id -> ansi://stg.v_orders#order_id [direct]",
+    "ansi://raw.orders#ordered_at -> ansi://stg.v_orders#order_date [transform]",
+    "ansi://stg.v_orders#amount -> ansi://mart.v_revenue#revenue [aggregate]",
+    "ansi://stg.v_orders#order_date -> ansi://mart.v_revenue [filter]",
+    "ansi://stg.v_orders#order_date -> ansi://mart.v_revenue#order_date [direct]"
+  ],
+  "coverage": []
+}

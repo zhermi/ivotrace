@@ -1,0 +1,32 @@
+{
+  "datasets": {
+    "ansi://dw.order_lines": {
+      "kind": "table",
+      "columns": [
+        "order_id",
+        "gross_amount",
+        "discount_rate",
+        "sku",
+        "currency"
+      ]
+    },
+    "ansi://sales.order_lines": {
+      "kind": "table",
+      "columns": [
+        "discount_pct",
+        "order_id",
+        "quantity",
+        "sku",
+        "unit_price"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://sales.order_lines#discount_pct -> ansi://dw.order_lines#discount_rate [transform]",
+    "ansi://sales.order_lines#order_id -> ansi://dw.order_lines#order_id [direct]",
+    "ansi://sales.order_lines#quantity -> ansi://dw.order_lines#gross_amount [transform]",
+    "ansi://sales.order_lines#sku -> ansi://dw.order_lines#sku [transform]",
+    "ansi://sales.order_lines#unit_price -> ansi://dw.order_lines#gross_amount [transform]"
+  ],
+  "coverage": []
+}

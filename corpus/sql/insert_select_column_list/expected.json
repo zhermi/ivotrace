@@ -1,0 +1,26 @@
+{
+  "datasets": {
+    "ansi://dw.daily_sales": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "sale_date",
+        "store_id"
+      ]
+    },
+    "ansi://pos.sales": {
+      "kind": "table",
+      "columns": [
+        "sold_on",
+        "store",
+        "total"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://pos.sales#sold_on -> ansi://dw.daily_sales#sale_date [direct]",
+    "ansi://pos.sales#store -> ansi://dw.daily_sales#store_id [direct]",
+    "ansi://pos.sales#total -> ansi://dw.daily_sales#amount [direct]"
+  ],
+  "coverage": []
+}

@@ -1,0 +1,73 @@
+{
+  "datasets": {
+    "ansi://core.accounts": {
+      "kind": "table",
+      "columns": [
+        "balance",
+        "branch_id",
+        "closed_at",
+        "id",
+        "owner"
+      ]
+    },
+    "ansi://core.branches": {
+      "kind": "table",
+      "columns": [
+        "branch_id",
+        "city"
+      ]
+    },
+    "ansi://{accounts.sql:1}/cte/active": {
+      "kind": "cte",
+      "columns": [
+        "id",
+        "owner",
+        "balance"
+      ]
+    },
+    "ansi://{accounts.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "id",
+        "owner",
+        "balance",
+        "doubled"
+      ]
+    },
+    "ansi://{accounts.sql:9}/cte/b": {
+      "kind": "cte",
+      "columns": [
+        "branch_id",
+        "city"
+      ]
+    },
+    "ansi://{accounts.sql:9}/query": {
+      "kind": "query",
+      "columns": [
+        "id",
+        "home_branch",
+        "branch_id",
+        "city"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://core.accounts#balance -> ansi://{accounts.sql:1}/cte/active#balance [direct]",
+    "ansi://core.accounts#branch_id -> ansi://{accounts.sql:9}/query [join]",
+    "ansi://core.accounts#branch_id -> ansi://{accounts.sql:9}/query#home_branch [direct]",
+    "ansi://core.accounts#closed_at -> ansi://{accounts.sql:1}/cte/active [filter]",
+    "ansi://core.accounts#id -> ansi://{accounts.sql:1}/cte/active#id [direct]",
+    "ansi://core.accounts#id -> ansi://{accounts.sql:9}/query#id [direct]",
+    "ansi://core.accounts#owner -> ansi://{accounts.sql:1}/cte/active#owner [direct]",
+    "ansi://core.branches#branch_id -> ansi://{accounts.sql:9}/cte/b#branch_id [direct]",
+    "ansi://core.branches#city -> ansi://{accounts.sql:9}/cte/b#city [direct]",
+    "ansi://{accounts.sql:1}/cte/active#balance -> ansi://{accounts.sql:1}/query#balance [direct]",
+    "ansi://{accounts.sql:1}/cte/active#balance -> ansi://{accounts.sql:1}/query#doubled [transform]",
+    "ansi://{accounts.sql:1}/cte/active#id -> ansi://{accounts.sql:1}/query#id [direct]",
+    "ansi://{accounts.sql:1}/cte/active#owner -> ansi://{accounts.sql:1}/query#owner [direct]",
+    "ansi://{accounts.sql:9}/cte/b#branch_id -> ansi://{accounts.sql:9}/query [join]",
+    "ansi://{accounts.sql:9}/cte/b#branch_id -> ansi://{accounts.sql:9}/query#branch_id [direct]",
+    "ansi://{accounts.sql:9}/cte/b#city -> ansi://{accounts.sql:9}/query#city [direct]"
+  ],
+  "coverage": []
+}

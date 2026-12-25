@@ -1,0 +1,35 @@
+{
+  "datasets": {
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "customer_id",
+        "name"
+      ]
+    },
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "order_id",
+        "customer_id",
+        "amount"
+      ]
+    },
+    "ansi://{orders.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "order_id",
+        "name",
+        "amount"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://crm.customers#customer_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://crm.customers#name -> ansi://{orders.sql:1}/query#name [direct]",
+    "ansi://sales.orders#amount -> ansi://{orders.sql:1}/query#amount [direct]",
+    "ansi://sales.orders#customer_id -> ansi://{orders.sql:1}/query [join]",
+    "ansi://sales.orders#order_id -> ansi://{orders.sql:1}/query#order_id [direct]"
+  ],
+  "coverage": []
+}

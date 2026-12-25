@@ -1,0 +1,42 @@
+{
+  "datasets": {
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "country",
+        "customer_id"
+      ]
+    },
+    "ansi://ref.eu_countries": {
+      "kind": "table",
+      "columns": [
+        "country_code"
+      ]
+    },
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "customer_id",
+        "order_date"
+      ]
+    },
+    "ansi://{customers.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "customer_id",
+        "last_order_date"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://crm.customers#country -> ansi://{customers.sql:1}/query [filter]",
+    "ansi://crm.customers#customer_id -> ansi://{customers.sql:1}/query [filter]",
+    "ansi://crm.customers#customer_id -> ansi://{customers.sql:1}/query#customer_id [direct]",
+    "ansi://ref.eu_countries#country_code -> ansi://{customers.sql:1}/query [filter]",
+    "ansi://sales.orders#amount -> ansi://{customers.sql:1}/query [filter]",
+    "ansi://sales.orders#customer_id -> ansi://{customers.sql:1}/query [filter]",
+    "ansi://sales.orders#order_date -> ansi://{customers.sql:1}/query#last_order_date [aggregate]"
+  ],
+  "coverage": []
+}

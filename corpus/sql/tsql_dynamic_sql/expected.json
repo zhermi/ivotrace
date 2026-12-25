@@ -1,0 +1,27 @@
+{
+  "datasets": {
+    "tsql://dbo.audit": {
+      "kind": "table",
+      "columns": [
+        "id"
+      ]
+    },
+    "tsql://dbo.source": {
+      "kind": "table",
+      "columns": [
+        "id"
+      ]
+    }
+  },
+  "edges": [
+    "tsql://dbo.source#id -> tsql://dbo.audit#id [direct]"
+  ],
+  "coverage": [
+    "DYNAMIC_SQL maintenance.sql:3",
+    "DYNAMIC_SQL maintenance.sql:4",
+    "PROCEDURAL_BLOCK maintenance.sql:7",
+    "PROCEDURE_CALL maintenance.sql:5",
+    "STATEMENT_IGNORED maintenance.sql:1",
+    "STATEMENT_IGNORED maintenance.sql:2"
+  ]
+}

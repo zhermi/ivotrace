@@ -1,0 +1,63 @@
+{
+  "datasets": {
+    "ansi://ins.policies": {
+      "kind": "table",
+      "columns": [
+        "policy_id",
+        "premium",
+        "product_code"
+      ]
+    },
+    "ansi://ins.products": {
+      "kind": "table",
+      "columns": [
+        "loading_factor",
+        "product_code"
+      ]
+    },
+    "ansi://{premiums.sql:1}/cte/base": {
+      "kind": "cte",
+      "columns": [
+        "policy_id",
+        "premium",
+        "product_code"
+      ]
+    },
+    "ansi://{premiums.sql:1}/cte/enriched": {
+      "kind": "cte",
+      "columns": [
+        "policy_id",
+        "loaded_premium"
+      ]
+    },
+    "ansi://{premiums.sql:1}/cte/ranked": {
+      "kind": "cte",
+      "columns": [
+        "policy_id",
+        "loaded_premium"
+      ]
+    },
+    "ansi://{premiums.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "policy_id",
+        "loaded_premium"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://ins.policies#policy_id -> ansi://{premiums.sql:1}/cte/base#policy_id [direct]",
+    "ansi://ins.policies#premium -> ansi://{premiums.sql:1}/cte/base#premium [direct]",
+    "ansi://ins.policies#product_code -> ansi://{premiums.sql:1}/cte/base#product_code [direct]",
+    "ansi://ins.products#loading_factor -> ansi://{premiums.sql:1}/cte/enriched#loaded_premium [transform]",
+    "ansi://ins.products#product_code -> ansi://{premiums.sql:1}/cte/enriched [join]",
+    "ansi://{premiums.sql:1}/cte/base#policy_id -> ansi://{premiums.sql:1}/cte/enriched#policy_id [direct]",
+    "ansi://{premiums.sql:1}/cte/base#premium -> ansi://{premiums.sql:1}/cte/enriched#loaded_premium [transform]",
+    "ansi://{premiums.sql:1}/cte/base#product_code -> ansi://{premiums.sql:1}/cte/enriched [join]",
+    "ansi://{premiums.sql:1}/cte/enriched#loaded_premium -> ansi://{premiums.sql:1}/cte/ranked#loaded_premium [direct]",
+    "ansi://{premiums.sql:1}/cte/enriched#policy_id -> ansi://{premiums.sql:1}/cte/ranked#policy_id [direct]",
+    "ansi://{premiums.sql:1}/cte/ranked#loaded_premium -> ansi://{premiums.sql:1}/query#loaded_premium [direct]",
+    "ansi://{premiums.sql:1}/cte/ranked#policy_id -> ansi://{premiums.sql:1}/query#policy_id [direct]"
+  ],
+  "coverage": []
+}

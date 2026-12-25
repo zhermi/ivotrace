@@ -1,0 +1,5 @@
+tables:
+  crm.customers:
+  - id
+  - name
+  - email

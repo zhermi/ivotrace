@@ -1,0 +1,35 @@
+{
+  "datasets": {
+    "ansi://core.transactions": {
+      "kind": "table",
+      "columns": [
+        "account_id",
+        "amount",
+        "booked_at"
+      ]
+    },
+    "ansi://{balances.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "account_id",
+        "booked_at",
+        "running_balance",
+        "recency_rank",
+        "previous_amount"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://core.transactions#account_id -> ansi://{balances.sql:1}/query#account_id [direct]",
+    "ansi://core.transactions#account_id -> ansi://{balances.sql:1}/query#previous_amount [aggregate]",
+    "ansi://core.transactions#account_id -> ansi://{balances.sql:1}/query#recency_rank [aggregate]",
+    "ansi://core.transactions#account_id -> ansi://{balances.sql:1}/query#running_balance [aggregate]",
+    "ansi://core.transactions#amount -> ansi://{balances.sql:1}/query#previous_amount [aggregate]",
+    "ansi://core.transactions#amount -> ansi://{balances.sql:1}/query#running_balance [aggregate]",
+    "ansi://core.transactions#booked_at -> ansi://{balances.sql:1}/query#booked_at [direct]",
+    "ansi://core.transactions#booked_at -> ansi://{balances.sql:1}/query#previous_amount [aggregate]",
+    "ansi://core.transactions#booked_at -> ansi://{balances.sql:1}/query#recency_rank [aggregate]",
+    "ansi://core.transactions#booked_at -> ansi://{balances.sql:1}/query#running_balance [aggregate]"
+  ],
+  "coverage": []
+}

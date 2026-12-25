@@ -1,0 +1,8 @@
+tables:
+  sales.orders:
+  - order_id
+  - customer_id
+  - amount
+  crm.customers:
+  - customer_id
+  - name

@@ -1,0 +1,32 @@
+{
+  "datasets": {
+    "ansi://core.accounts": {
+      "kind": "table",
+      "columns": [
+        "account_id",
+        "balance",
+        "credit_limit",
+        "iban",
+        "nickname",
+        "status"
+      ]
+    },
+    "ansi://{risk.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "account_id",
+        "risk_status",
+        "label"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://core.accounts#account_id -> ansi://{risk.sql:1}/query#account_id [direct]",
+    "ansi://core.accounts#balance -> ansi://{risk.sql:1}/query#risk_status [transform]",
+    "ansi://core.accounts#credit_limit -> ansi://{risk.sql:1}/query#risk_status [transform]",
+    "ansi://core.accounts#iban -> ansi://{risk.sql:1}/query#label [transform]",
+    "ansi://core.accounts#nickname -> ansi://{risk.sql:1}/query#label [transform]",
+    "ansi://core.accounts#status -> ansi://{risk.sql:1}/query#risk_status [transform]"
+  ],
+  "coverage": []
+}

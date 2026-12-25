@@ -1,0 +1,34 @@
+{
+  "datasets": {
+    "postgres://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "country",
+        "id",
+        "name"
+      ]
+    },
+    "postgres://crm.customers_backup": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "name",
+        "country"
+      ]
+    }
+  },
+  "edges": [
+    "postgres://crm.customers#country -> postgres://crm.customers_backup#country [direct]",
+    "postgres://crm.customers#id -> postgres://crm.customers_backup#id [direct]",
+    "postgres://crm.customers#name -> postgres://crm.customers_backup#name [direct]"
+  ],
+  "coverage": [
+    "ENCODING_FALLBACK legacy.cp1252.sql:1",
+    "STATEMENT_IGNORED legacy.cp1252.sql:2",
+    "STATEMENT_IGNORED legacy.cp1252.sql:3",
+    "STATEMENT_IGNORED legacy.cp1252.sql:4",
+    "STATEMENT_IGNORED legacy.cp1252.sql:5",
+    "STATEMENT_IGNORED legacy.cp1252.sql:6",
+    "STATEMENT_IGNORED legacy.cp1252.sql:7"
+  ]
+}

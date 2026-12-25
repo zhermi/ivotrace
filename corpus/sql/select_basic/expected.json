@@ -1,0 +1,26 @@
+{
+  "datasets": {
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "customer_id",
+        "email",
+        "full_name"
+      ]
+    },
+    "ansi://{query.sql:2}/query": {
+      "kind": "query",
+      "columns": [
+        "id",
+        "full_name",
+        "contact_email"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://crm.customers#customer_id -> ansi://{query.sql:2}/query#id [direct]",
+    "ansi://crm.customers#email -> ansi://{query.sql:2}/query#contact_email [direct]",
+    "ansi://crm.customers#full_name -> ansi://{query.sql:2}/query#full_name [direct]"
+  ],
+  "coverage": []
+}

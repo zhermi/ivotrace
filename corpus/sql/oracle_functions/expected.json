@@ -1,0 +1,54 @@
+{
+  "datasets": {
+    "oracle://HR.DEPARTMENTS": {
+      "kind": "table",
+      "columns": [
+        "DEPT_ID",
+        "DEPT_NAME"
+      ]
+    },
+    "oracle://HR.EMPLOYEES": {
+      "kind": "table",
+      "columns": [
+        "DEPT_ID",
+        "EMP_ID",
+        "FIRST_NAME",
+        "LAST_NAME",
+        "STATUS"
+      ]
+    },
+    "oracle://HR.V_STAFF": {
+      "kind": "view",
+      "columns": [
+        "EMP_ID",
+        "FULL_NAME",
+        "DEPT_NAME",
+        "STATUS_LABEL"
+      ]
+    },
+    "oracle://{staff.sql:11}/query": {
+      "kind": "query",
+      "columns": [
+        "EMP_ID"
+      ]
+    },
+    "oracle://{staff.sql:9}/query": {
+      "kind": "query",
+      "columns": [
+        "RUN_DATE",
+        "RUN_BY"
+      ]
+    }
+  },
+  "edges": [
+    "oracle://HR.DEPARTMENTS#DEPT_ID -> oracle://HR.V_STAFF [filter]",
+    "oracle://HR.DEPARTMENTS#DEPT_NAME -> oracle://HR.V_STAFF#DEPT_NAME [transform]",
+    "oracle://HR.EMPLOYEES#DEPT_ID -> oracle://HR.V_STAFF [filter]",
+    "oracle://HR.EMPLOYEES#EMP_ID -> oracle://HR.V_STAFF#EMP_ID [direct]",
+    "oracle://HR.EMPLOYEES#EMP_ID -> oracle://{staff.sql:11}/query#EMP_ID [direct]",
+    "oracle://HR.EMPLOYEES#FIRST_NAME -> oracle://HR.V_STAFF#FULL_NAME [transform]",
+    "oracle://HR.EMPLOYEES#LAST_NAME -> oracle://HR.V_STAFF#FULL_NAME [transform]",
+    "oracle://HR.EMPLOYEES#STATUS -> oracle://HR.V_STAFF#STATUS_LABEL [transform]"
+  ],
+  "coverage": []
+}

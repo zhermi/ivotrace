@@ -1,0 +1,29 @@
+{
+  "datasets": {
+    "ansi://core.accounts": {
+      "kind": "table",
+      "columns": [
+        "id"
+      ]
+    },
+    "ansi://core.archive": {
+      "kind": "table",
+      "columns": [
+        "id"
+      ]
+    },
+    "ansi://{mixed.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "id"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://core.accounts#id -> ansi://core.archive#id [direct]",
+    "ansi://core.accounts#id -> ansi://{mixed.sql:1}/query#id [direct]"
+  ],
+  "coverage": [
+    "PARSE_ERROR mixed.sql:3"
+  ]
+}

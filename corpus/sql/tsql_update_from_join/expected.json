@@ -1,0 +1,69 @@
+{
+  "datasets": {
+    "tsql://dbo.accounts": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "total"
+      ]
+    },
+    "tsql://dbo.accounttotals": {
+      "kind": "table",
+      "columns": [
+        "id",
+        "total"
+      ]
+    },
+    "tsql://dbo.commissionrates": {
+      "kind": "table",
+      "columns": [
+        "rate",
+        "regionid"
+      ]
+    },
+    "tsql://dbo.customers": {
+      "kind": "table",
+      "columns": [
+        "name",
+        "revenue"
+      ]
+    },
+    "tsql://dbo.sales": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "commission",
+        "regionid"
+      ]
+    },
+    "tsql://temp/commissions.sql/#totals": {
+      "kind": "temp",
+      "columns": [
+        "id",
+        "total"
+      ]
+    },
+    "tsql://{commissions.sql:7}/query": {
+      "kind": "query",
+      "columns": [
+        "name",
+        "revenue"
+      ]
+    }
+  },
+  "edges": [
+    "tsql://dbo.accounts#id -> tsql://temp/commissions.sql/#totals#id [direct]",
+    "tsql://dbo.accounts#total -> tsql://temp/commissions.sql/#totals#total [direct]",
+    "tsql://dbo.commissionrates#rate -> tsql://dbo.sales#commission [transform]",
+    "tsql://dbo.commissionrates#regionid -> tsql://dbo.sales [join]",
+    "tsql://dbo.customers#name -> tsql://{commissions.sql:7}/query#name [direct]",
+    "tsql://dbo.customers#revenue -> tsql://{commissions.sql:7}/query [filter]",
+    "tsql://dbo.customers#revenue -> tsql://{commissions.sql:7}/query#revenue [direct]",
+    "tsql://dbo.sales#amount -> tsql://dbo.sales#commission [transform]",
+    "tsql://dbo.sales#commission -> tsql://dbo.sales [filter]",
+    "tsql://dbo.sales#regionid -> tsql://dbo.sales [join]",
+    "tsql://temp/commissions.sql/#totals#id -> tsql://dbo.accounttotals#id [direct]",
+    "tsql://temp/commissions.sql/#totals#total -> tsql://dbo.accounttotals#total [direct]"
+  ],
+  "coverage": []
+}

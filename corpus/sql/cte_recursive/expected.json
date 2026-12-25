@@ -1,0 +1,37 @@
+{
+  "datasets": {
+    "postgres://hr.employees": {
+      "kind": "table",
+      "columns": [
+        "employee_id",
+        "manager_id"
+      ]
+    },
+    "postgres://{org_chart.sql:1}/cte/org_chart": {
+      "kind": "cte",
+      "columns": [
+        "employee_id",
+        "manager_id",
+        "depth"
+      ]
+    },
+    "postgres://{org_chart.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "employee_id",
+        "depth"
+      ]
+    }
+  },
+  "edges": [
+    "postgres://hr.employees#employee_id -> postgres://{org_chart.sql:1}/cte/org_chart#employee_id [direct]",
+    "postgres://hr.employees#manager_id -> postgres://{org_chart.sql:1}/cte/org_chart [filter]",
+    "postgres://hr.employees#manager_id -> postgres://{org_chart.sql:1}/cte/org_chart [join]",
+    "postgres://hr.employees#manager_id -> postgres://{org_chart.sql:1}/cte/org_chart#manager_id [direct]",
+    "postgres://{org_chart.sql:1}/cte/org_chart#depth -> postgres://{org_chart.sql:1}/query#depth [direct]",
+    "postgres://{org_chart.sql:1}/cte/org_chart#employee_id -> postgres://{org_chart.sql:1}/query#employee_id [direct]"
+  ],
+  "coverage": [
+    "RECURSIVE_CTE_PARTIAL org_chart.sql:2"
+  ]
+}

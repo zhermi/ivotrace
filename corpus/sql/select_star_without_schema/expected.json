@@ -1,0 +1,30 @@
+{
+  "datasets": {
+    "ansi://crm.customers": {
+      "kind": "table",
+      "columns": [
+        "*"
+      ]
+    },
+    "ansi://crm.v_customers": {
+      "kind": "view",
+      "columns": [
+        "*",
+        "name"
+      ]
+    },
+    "ansi://{views.sql:4}/query": {
+      "kind": "query",
+      "columns": [
+        "name"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://crm.customers#* -> ansi://crm.v_customers#* [unknown]",
+    "ansi://crm.v_customers#name -> ansi://{views.sql:4}/query#name [direct]"
+  ],
+  "coverage": [
+    "SELECT_STAR_UNRESOLVED views.sql:2"
+  ]
+}

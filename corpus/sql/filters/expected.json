@@ -1,0 +1,28 @@
+{
+  "datasets": {
+    "ansi://sales.orders": {
+      "kind": "table",
+      "columns": [
+        "amount",
+        "order_date",
+        "region",
+        "status"
+      ]
+    },
+    "ansi://{regions.sql:1}/query": {
+      "kind": "query",
+      "columns": [
+        "region",
+        "total"
+      ]
+    }
+  },
+  "edges": [
+    "ansi://sales.orders#amount -> ansi://{regions.sql:1}/query#total [aggregate]",
+    "ansi://sales.orders#order_date -> ansi://{regions.sql:1}/query [filter]",
+    "ansi://sales.orders#region -> ansi://{regions.sql:1}/query [filter]",
+    "ansi://sales.orders#region -> ansi://{regions.sql:1}/query#region [direct]",
+    "ansi://sales.orders#status -> ansi://{regions.sql:1}/query [filter]"
+  ],
+  "coverage": []
+}
