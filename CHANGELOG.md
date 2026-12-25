@@ -6,6 +6,10 @@ All notable changes to IvoTrace are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
+First public alpha: the SQL engine and the command-line interface.
+
 ### Added
 
 - Provenance graph format version 1: datasets, columns, transformations,

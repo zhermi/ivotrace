@@ -21,8 +21,8 @@ No agent in production. No cloud. Runs on your laptop, in CI or on your servers.
 
 </div>
 
-> **Status: pre-alpha.** The SQL engine (0.1) is implemented in this repository
-> but not released yet. The rest of this README describes the target product;
+> **Status: alpha.** The SQL engine and the CLI (0.1) are released:
+> `pip install ivotrace`. The rest of this README describes the target product;
 > the [roadmap](#roadmap) shows what exists today and what is planned. Feedback
 > and design partners are welcome.
 
@@ -48,10 +48,10 @@ IvoTrace reads the code you already have and turns it into **proof**:
 
 ## Quickstart
 
-IvoTrace is not on PyPI yet: install it from a clone of this repository.
+Python 3.11 or later.
 
 ```sh
-pip install .
+pip install ivotrace
 
 # Analyze a folder of SQL files: provenance graph and offline HTML report
 ivotrace scan ./warehouse/sql --dialect oracle --output lineage.json --output lineage.html
@@ -166,8 +166,8 @@ the same tools.
 
 | Language | Status | Based on |
 | --- | --- | --- |
-| ANSI SQL, PostgreSQL, Oracle SQL, SQL Server (T-SQL), DuckDB, Snowflake, BigQuery | Available: 0.1 (unreleased) | [sqlglot](https://github.com/tobymao/sqlglot) |
-| Oracle PL/SQL: static SQL of anonymous blocks | Available: 0.1 (unreleased) | [sqlglot](https://github.com/tobymao/sqlglot) |
+| ANSI SQL, PostgreSQL, Oracle SQL, SQL Server (T-SQL), DuckDB, Snowflake, BigQuery | Available: 0.1 | [sqlglot](https://github.com/tobymao/sqlglot) |
+| Oracle PL/SQL: static SQL of anonymous blocks | Available: 0.1 | [sqlglot](https://github.com/tobymao/sqlglot) |
 | Oracle PL/SQL (procedures, packages, variables) | Planned: 0.9 | IvoTrace parser |
 | SAS (DATA steps, PROC SQL, macros) | Planned: after 1.0 | IvoTrace parser |
 | SSIS packages, Informatica mappings | Planned: after 1.0 | XML readers |
