@@ -13,6 +13,7 @@ from ivotrace import __version__
 from ivotrace.server.api.deps import EngineDep
 from ivotrace.server.db.migrate import schema_state
 from ivotrace.server.errors import ApiError, ErrorResponse
+from ivotrace.server.security.access import Access, require
 
 router = APIRouter(tags=["health"])
 logger = logging.getLogger(__name__)
@@ -33,7 +34,12 @@ class Readiness(BaseModel):
     schema_revision: str = Field(description="Revision of the database schema.")
 
 
-@router.get("/health", operation_id="get_health", summary="Is the server running?")
+@router.get(
+    "/health",
+    operation_id="get_health",
+    summary="Is the server running?",
+    dependencies=[require(Access.PUBLIC)],
+)
 def get_health() -> Health:
     """Answer as long as the process runs; it checks nothing else."""
     return Health(version=__version__)
@@ -43,6 +49,7 @@ def get_health() -> Health:
     "/ready",
     operation_id="get_ready",
     summary="Can the server serve requests?",
+    dependencies=[require(Access.PUBLIC)],
     responses={503: {"model": ErrorResponse, "description": "Not ready."}},
 )
 def get_ready(engine: EngineDep) -> Readiness:
