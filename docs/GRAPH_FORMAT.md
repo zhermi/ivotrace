@@ -159,15 +159,15 @@ to parse produce no transformation, only coverage entries.
 | --- | --- | --- |
 | `direct` | Copied as is, possibly renamed. | `SELECT o.amount AS total` |
 | `transform` | Computed from the source, row by row. | `o.amount * fx.rate`, `CASE`, `CAST`, `COALESCE`, a lookup through a scalar subquery |
-| `aggregate` | Computed from several rows. | `SUM(o.amount)`, `ROW_NUMBER() OVER (PARTITION BY ...)` (window arguments, `PARTITION BY` and `ORDER BY` columns) |
+| `aggregate` | Computed from several rows. | `SUM(o.amount)`, `ROW_NUMBER() OVER (PARTITION BY ...)` (window arguments, `PARTITION BY` and `ORDER BY` columns), Oracle `SYS_CONNECT_BY_PATH` |
 
 **Control lineage** (the source decides which rows exist or match, not their
 values; `target_type: dataset`):
 
 | Kind | Meaning | Example |
 | --- | --- | --- |
-| `filter` | Decides which rows exist. | `WHERE`, `HAVING`, `QUALIFY`, `GROUP BY` keys, `ORDER BY` with `LIMIT`/`TOP`, conditions of `EXISTS`/`IN` subqueries, `CONNECT BY` |
-| `join` | Decides how rows are matched. | columns of `JOIN ... ON` and `USING`, `MERGE ... ON` |
+| `filter` | Decides which rows exist. | `WHERE` (except join conditions), `HAVING`, `QUALIFY`, `GROUP BY` keys, `ORDER BY` with `LIMIT`/`TOP`, conditions of `EXISTS`/`IN` subqueries, `CONNECT BY` |
+| `join` | Decides how rows are matched. | columns of `JOIN ... ON` and `USING`, `MERGE ... ON`; in `WHERE`, an equality between qualified columns of two relations of the same query (comma joins, `UPDATE ... FROM`, `DELETE ... USING`) and conditions with Oracle's `(+)` |
 
 A control edge targets the whole dataset because it affects every column of
 it. This keeps the graph small (one edge instead of one per output column) and

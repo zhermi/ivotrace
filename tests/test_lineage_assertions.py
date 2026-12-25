@@ -80,6 +80,24 @@ CRITICAL_EDGES = [
     ("tsql_update_from_join", "#totals.total", "dbo.accounttotals.total", {"direct"}),
     # SELECT * inside a PL/SQL block over unknown columns: a dependency, not a column mapping.
     ("oracle_plsql_block", "SRC.ORDERS.*", "STG.ORDERS.*", {"unknown"}),
+    # A join condition written in WHERE (comma join) matches rows of two relations.
+    ("where_join_conditions", "crm.agents.agent_id", "query at orders.sql:1 (rows)", {"join"}),
+    ("where_join_conditions", "crm.agents.region", "query at orders.sql:1 (rows)", {"filter"}),
+    # The correlation of an EXISTS subquery filters the outer rows; it is not a join.
+    ("where_join_conditions", "sales.returns.order_id", "query at orders.sql:1 (rows)", {"filter"}),
+    # Oracle's (+) outer join is a join, although it is written in WHERE.
+    ("oracle_functions", "HR.DEPARTMENTS.DEPT_ID", "HR.V_STAFF (rows)", {"join"}),
+    # PostgreSQL UPDATE ... FROM: the WHERE equality between the target and the source is a join...
+    ("update_from", "ref.vat_rates.country", "billing.invoices (rows)", {"join"}),
+    # ...and a condition on the target alone is a filter.
+    ("update_from", "billing.invoices.status", "billing.invoices (rows)", {"filter"}),
+    # SYS_CONNECT_BY_PATH concatenates the values of every ancestor row.
+    (
+        "oracle_connect_by",
+        "HR.EMPLOYEES.LAST_NAME",
+        "query at hierarchy.sql:1.CHAIN",
+        {"aggregate"},
+    ),
 ]
 
 

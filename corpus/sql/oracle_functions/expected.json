@@ -41,9 +41,9 @@
     }
   },
   "edges": [
-    "oracle://HR.DEPARTMENTS#DEPT_ID -> oracle://HR.V_STAFF [filter]",
+    "oracle://HR.DEPARTMENTS#DEPT_ID -> oracle://HR.V_STAFF [join]",
     "oracle://HR.DEPARTMENTS#DEPT_NAME -> oracle://HR.V_STAFF#DEPT_NAME [transform]",
-    "oracle://HR.EMPLOYEES#DEPT_ID -> oracle://HR.V_STAFF [filter]",
+    "oracle://HR.EMPLOYEES#DEPT_ID -> oracle://HR.V_STAFF [join]",
     "oracle://HR.EMPLOYEES#EMP_ID -> oracle://HR.V_STAFF#EMP_ID [direct]",
     "oracle://HR.EMPLOYEES#EMP_ID -> oracle://{staff.sql:11}/query#EMP_ID [direct]",
     "oracle://HR.EMPLOYEES#FIRST_NAME -> oracle://HR.V_STAFF#FULL_NAME [transform]",
