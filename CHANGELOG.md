@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to IvoTrace are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Provenance graph format version 1: datasets, columns, transformations,
+  column-level edges (`direct`, `transform`, `aggregate`, `filter`, `join`,
+  `unknown`) and coverage entries, with deterministic ids, canonical ordering,
+  merging and a generated JSON Schema.
+- Parser plugin API with discovery through the `ivotrace.parsers` entry points.
+- SQL parser based on sqlglot for ANSI, PostgreSQL, Oracle, T-SQL, DuckDB,
+  Snowflake and BigQuery: `SELECT`, `INSERT ... SELECT`, `CREATE TABLE AS`,
+  `CREATE VIEW`, `SELECT INTO`, `MERGE`, `UPDATE ... FROM`, `DELETE`; aliases,
+  CTEs (recursive ones with partial coverage), subqueries, set operations,
+  joins, aggregates, window functions, `CASE`, `SELECT *` with or without a
+  schema catalog, ambiguous columns reported in the coverage.
+- Statement splitting with T-SQL `GO` batches, Oracle `/` separators, T-SQL
+  statements without semicolons, and PL/SQL or T-SQL procedural blocks
+  reported as such.
+- Cross-file lineage: datasets defined in one file are resolved in the others,
+  whatever the file order. `CREATE TABLE` statements act as a schema catalog.
+- Optional YAML or JSON schema catalog (`--schema`).
+- Impact analysis, upstream and downstream, from a table or a column, with
+  depth limit and value/control/unknown categories.
+- Exports: canonical JSON, OpenLineage `COMPLETE` run events with `schema` and
+  `columnLineage` facets, and a self-contained interactive HTML report.
+- CLI: `ivotrace scan`, `impact`, `export`, `coverage`, `--version`.
+- SQL corpus of 36 cases with expected lineage, and a coverage score script.
