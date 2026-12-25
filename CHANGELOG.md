@@ -27,7 +27,8 @@ All notable changes to IvoTrace are documented here. The format follows
 - Optional YAML or JSON schema catalog (`--schema`).
 - Impact analysis, upstream and downstream, from a table or a column, with
   depth limit, value/control/unknown categories and the edge kinds found on
-  the whole path (`path_kinds`), not only on the last hop.
+  the whole path (`path_kinds`), not only on the last hop. The unknown columns
+  (`*`) of a table lead to and from its known columns as `unknown`.
 - Exports: canonical JSON, OpenLineage `COMPLETE` run events with `schema` and
   `columnLineage` facets, and a self-contained interactive HTML report.
 - CLI: `ivotrace scan`, `impact`, `export`, `coverage`, `--version`.

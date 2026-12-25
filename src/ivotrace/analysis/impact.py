@@ -9,7 +9,6 @@ from typing import Any
 
 from ivotrace.graph.ids import wildcard_id
 from ivotrace.graph.model import (
-    WILDCARD_COLUMN,
     Dataset,
     DatasetKind,
     Edge,
@@ -177,27 +176,32 @@ class ImpactResult:
 def _neighbours(index: LineageIndex, node: str, direction: Direction) -> list[tuple[Edge, str]]:
     """Edges leaving ``node`` in ``direction``, with the node they lead to."""
     result: list[tuple[Edge, str]] = []
+    # The placeholder column '*' stands for the unknown columns of its dataset, which may
+    # be any of its known columns: a hop between '*' and a known column of the same
+    # dataset is possible but unproven, so it is followed as 'unknown' both ways.
+    dataset_id = index.column_dataset.get(node)
+    related: list[str] = []
+    if dataset_id:
+        wildcard = wildcard_id(dataset_id)
+        related = (
+            [c for c in index.columns_of(dataset_id) if c != wildcard]
+            if node == wildcard
+            else [wildcard]
+        )
     if direction is Direction.DOWNSTREAM:
-        dataset_id = index.column_dataset.get(node)
-        sources = [node]
-        if dataset_id and not node.endswith("#" + WILDCARD_COLUMN):
-            sources.append(wildcard_id(dataset_id))
-        for source in sources:
+        for source in [node, *related]:
             for edge in index.out_edges.get(source, []):
-                # Through the unknown columns of the dataset, the dependency is unproven.
                 hop = edge if source == node else edge.model_copy(update={"kind": EdgeKind.UNKNOWN})
                 result.append((hop, hop.target))
     else:
         for edge in index.in_column.get(node, []):
             result.append((edge, edge.source))
-        dataset_id = index.column_dataset.get(node)
         if dataset_id:
             for edge in index.in_dataset.get(dataset_id, []):
                 result.append((edge, edge.source))
-            wildcard = wildcard_id(dataset_id)
-            if node != wildcard:
-                for edge in index.in_column.get(wildcard, []):
-                    result.append((edge.model_copy(update={"kind": EdgeKind.UNKNOWN}), edge.source))
+        for column in related:
+            for edge in index.in_column.get(column, []):
+                result.append((edge.model_copy(update={"kind": EdgeKind.UNKNOWN}), edge.source))
     return result
 
 
