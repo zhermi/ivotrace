@@ -109,12 +109,25 @@ jobs:
           cmp out.json again.json
           "$PY" -m ivotrace coverage out.json --min-severity error
           "$PY" -m ivotrace export out.json --format openlineage --output events.json
-      - name: Install the server extra and migrate a new database
+      - name: Install the server extra and create its database
         shell: bash
         run: |
           WHEEL=$(ls dist/*.whl)
           uv pip install --python "$PY" "${WHEEL}[server]"
-          "$PY" -c "from ivotrace.server.db.migrate import upgrade; from ivotrace.server.db.session import create_db_engine; print(upgrade(create_db_engine('sqlite:///smoke.db')))"
+          "$PY" -m ivotrace db upgrade --data-dir smoke-instance
+      - name: Start the server from the wheel and call it
+        shell: bash
+        run: |
+          "$PY" -m ivotrace serve --data-dir smoke-instance --port 8765 &
+          SERVER=$!
+          for _ in $(seq 60); do
+            if curl -fsS http://127.0.0.1:8765/api/v1/ready; then break; fi
+            sleep 1
+          done
+          curl -fsS -X POST http://127.0.0.1:8765/api/v1/projects \
+            -H "Content-Type: application/json" -d '{"name": "smoke"}'
+          curl -fsS http://127.0.0.1:8765/api/v1/projects | grep -q '"name":"smoke"'
+          kill "$SERVER"
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.os }}
