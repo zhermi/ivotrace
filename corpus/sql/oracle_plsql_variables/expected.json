@@ -1,0 +1,30 @@
+{
+  "datasets": {
+    "oracle://GL.LEDGER": {
+      "kind": "table",
+      "columns": [
+        "AMOUNT",
+        "ARCHIVED",
+        "ENTRY_ID"
+      ]
+    },
+    "oracle://GL.LEDGER_ARCHIVE": {
+      "kind": "table",
+      "columns": [
+        "AMOUNT",
+        "ENTRY_ID"
+      ]
+    }
+  },
+  "edges": [
+    "oracle://GL.LEDGER#AMOUNT -> oracle://GL.LEDGER_ARCHIVE#AMOUNT [direct]",
+    "oracle://GL.LEDGER#ARCHIVED -> oracle://GL.LEDGER_ARCHIVE [filter]",
+    "oracle://GL.LEDGER#ENTRY_ID -> oracle://GL.LEDGER_ARCHIVE#ENTRY_ID [direct]"
+  ],
+  "coverage": [
+    "PLSQL_VARIABLE close_month.sql:6",
+    "PLSQL_VARIABLE close_month.sql:7",
+    "PLSQL_VARIABLE close_month.sql:8",
+    "PROCEDURAL_BLOCK close_month.sql:1"
+  ]
+}

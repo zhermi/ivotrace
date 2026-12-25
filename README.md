@@ -167,7 +167,8 @@ the same tools.
 | Language | Status | Based on |
 | --- | --- | --- |
 | ANSI SQL, PostgreSQL, Oracle SQL, SQL Server (T-SQL), DuckDB, Snowflake, BigQuery | Available: 0.1 (unreleased) | [sqlglot](https://github.com/tobymao/sqlglot) |
-| Oracle PL/SQL (procedures, packages) | Planned: 0.9 | IvoTrace parser |
+| Oracle PL/SQL: static SQL of anonymous blocks | Available: 0.1 (unreleased) | [sqlglot](https://github.com/tobymao/sqlglot) |
+| Oracle PL/SQL (procedures, packages, variables) | Planned: 0.9 | IvoTrace parser |
 | SAS (DATA steps, PROC SQL, macros) | Planned: after 1.0 | IvoTrace parser |
 | SSIS packages, Informatica mappings | Planned: after 1.0 | XML readers |
 | COBOL, ABAP, Excel formulas | Wanted: contributions welcome | Plugins |

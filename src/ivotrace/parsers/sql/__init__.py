@@ -22,6 +22,7 @@ from ivotrace.parsers.sql.dialects import (
     sqlglot_dialect,
 )
 from ivotrace.parsers.sql.lineage import StatementAnalyzer
+from ivotrace.parsers.sql.plsql import BlockContents, extract_block_statements
 from ivotrace.parsers.sql.splitter import (
     RawStatement,
     split_statements,
@@ -139,12 +140,9 @@ class SqlParser:
                 file=file, start_line=start, end_line=end, statement_index=statement_index
             )
 
-        for raw in split_statements(text, dialect):
-            if raw.procedural:
-                self._report_procedural(raw, index, location, result)
-                index += 1
-                continue
-            for statement, node in self._parse_with_fallback(raw, dialect):
+        def analyze(statement: RawStatement) -> None:
+            nonlocal catalog, index
+            for piece, node in self._parse_with_fallback(statement, dialect):
                 if node is None:
                     continue
                 current = index
@@ -161,14 +159,14 @@ class SqlParser:
                         )
                     )
                     continue
-                key = collapse_whitespace(statement.text)
-                tx_id = transformation_id(file, statement.text, occurrences[key])
+                key = collapse_whitespace(piece.text)
+                tx_id = transformation_id(file, piece.text, occurrences[key])
                 occurrences[key] += 1
                 analyzer = StatementAnalyzer(
                     naming=naming,
                     catalog=catalog,
                     file=file,
-                    statement=statement,
+                    statement=piece,
                     statement_index=current,
                     transformation_id=tx_id,
                     parser_name=self.name,
@@ -182,7 +180,7 @@ class SqlParser:
                             severity=Severity.ERROR,
                             message="Statement could not be analyzed "
                             f"({type(exc).__name__}: {exc}).",
-                            location=location(statement.start_line, statement.end_line, current),
+                            location=location(piece.start_line, piece.end_line, current),
                             parser=self.name,
                         )
                     )
@@ -199,13 +197,23 @@ class SqlParser:
                         statement_kind=outcome.statement_kind,
                         targets=outcome.targets,
                         sources=outcome.sources,
-                        source_location=location(statement.start_line, statement.end_line, current),
-                        sql=self._normalized_sql(node, statement, dialect),
+                        source_location=location(piece.start_line, piece.end_line, current),
+                        sql=self._normalized_sql(node, piece, dialect),
                     )
                 )
                 if outcome.definitions:
                     result.definitions.extend(outcome.definitions)
                     catalog = catalog.with_definitions(outcome.definitions)
+
+        for raw in split_statements(text, dialect):
+            if not raw.procedural:
+                analyze(raw)
+                continue
+            contents = extract_block_statements(raw, dialect)
+            self._report_procedural(raw, index, location, result, contents)
+            index += 1
+            for statement in contents.statements if contents else []:
+                analyze(statement)
         result.statements = index
         return result
 
@@ -221,17 +229,43 @@ class SqlParser:
         index: int,
         make: Callable[[int, int, int | None], SourceLocation],
         result: ParseResult,
+        contents: BlockContents | None,
     ) -> None:
+        if contents is None:
+            message = (
+                "Procedural block (PL/SQL or T-SQL): its statements are not analyzed by "
+                "the SQL parser yet."
+            )
+        else:
+            message = (
+                "Anonymous PL/SQL block: its control flow (conditions, loops, exception "
+                "handlers) and variables are not analyzed; its "
+                f"{len(contents.statements)} static SQL statement(s) are."
+            )
         result.coverage.append(
             CoverageEntry(
                 code="PROCEDURAL_BLOCK",
                 severity=Severity.WARNING,
-                message="Procedural block (PL/SQL or T-SQL): its statements are not analyzed by "
-                "the SQL parser yet.",
+                message=message,
                 location=make(raw.start_line, raw.end_line, index),
                 parser=self.name,
             )
         )
+        for use in contents.variable_uses if contents else []:
+            if use.kind == "query":
+                detail = "A query inside the block feeds PL/SQL variables or a cursor"
+            else:
+                detail = f"This statement uses PL/SQL variables ({', '.join(use.names)})"
+            result.coverage.append(
+                CoverageEntry(
+                    code="PLSQL_VARIABLE",
+                    severity=Severity.WARNING,
+                    message=f"{detail}; lineage through variables is not analyzed, so the "
+                    "statement is skipped instead of guessed.",
+                    location=make(use.line, use.line, index),
+                    parser=self.name,
+                )
+            )
         for match in _DYNAMIC_SQL.finditer(raw.text):
             line = raw.start_line + raw.text.count("\n", 0, match.start())
             result.coverage.append(
