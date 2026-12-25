@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="ivotrace {{ version }}">
+<title>Lineage report: {{ title }}</title>
+<style>
+{{ css | safe }}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <h1>IvoTrace</h1>
+    <p>{{ subtitle }}</p>
+  </div>
+  <div class="search" role="search">
+    <input id="search" type="search" autocomplete="off" spellcheck="false"
+           placeholder="Find a table or column" aria-label="Find a table or column"
+           aria-controls="results" aria-expanded="false">
+    <ul id="results" class="results" role="listbox" hidden></ul>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button id="tab-graph" role="tab" aria-selected="true" aria-controls="view-graph">Lineage</button>
+    <button id="tab-coverage" role="tab" aria-selected="false" aria-controls="view-coverage">Coverage<span class="count" id="cov-count"></span></button>
+  </nav>
+</header>
+<main id="main" class="no-detail">
+  <section id="view-graph" class="canvas" role="tabpanel" aria-labelledby="tab-graph">
+    <svg id="graph" aria-label="Lineage graph"><g id="viewport"><g id="edges"></g><g id="nodes"></g></g></svg>
+    <div class="legend" aria-hidden="true">
+      <span><svg><line x1="0" y1="4" x2="26" y2="4" stroke="#8fa0ab" stroke-width="1.5"/></svg>value</span>
+      <span><svg><line x1="0" y1="4" x2="26" y2="4" stroke="#a8741a" stroke-width="1.5" stroke-dasharray="5 4"/></svg>filter or join</span>
+      <span><svg><line x1="0" y1="4" x2="26" y2="4" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="2 3"/></svg>unknown</span>
+    </div>
+    <div class="zoom">
+      <button id="zoom-in" aria-label="Zoom in">+</button>
+      <button id="zoom-out" aria-label="Zoom out">&minus;</button>
+      <button id="zoom-fit" aria-label="Fit the graph to the window">&#x2922;</button>
+    </div>
+  </section>
+  <aside id="detail" class="detail" hidden aria-live="polite"></aside>
+  <section id="view-coverage" class="coverage" role="tabpanel" aria-labelledby="tab-coverage" hidden></section>
+</main>
+<script id="ivotrace-data" type="application/json">{{ data | safe }}</script>
+<script>
+{{ js | safe }}
+</script>
+</body>
+</html>
