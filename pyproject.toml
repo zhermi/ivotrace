@@ -44,6 +44,20 @@ ivotrace = "ivotrace.cli:main"
 [project.entry-points."ivotrace.parsers"]
 sql = "ivotrace.parsers.sql:SqlParser"
 
+[project.optional-dependencies]
+# The server (ADR 0008); the engine and the CLI never import these packages.
+server = [
+    "alembic>=1.20,<2",
+    "fastapi>=0.168,<1",
+    "pydantic-settings>=2.16,<3",
+    "sqlalchemy>=2.1,<3",
+    "uvicorn>=0.58,<1",
+]
+# PostgreSQL driver for the server. psycopg is LGPL-3.0, accepted in ADR 0008.
+postgres = [
+    "psycopg[binary]>=3.3,<4",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8",
@@ -52,6 +66,8 @@ dev = [
     "jsonschema>=4.23",
     "types-PyYAML",
     "types-jsonschema",
+    "ivotrace[server,postgres]",
+    "httpx2>=2.18",
 ]
 
 [tool.hatch.version]
