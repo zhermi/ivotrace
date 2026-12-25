@@ -1,0 +1,11 @@
+# Install once with `uv tool install pre-commit && pre-commit install`.
+# Keep the ruff version in sync with uv.lock so local hooks and CI agree.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+        # Ruff also formats the Python blocks of Markdown files, like `ruff format .` in CI.
+        types_or: [python, pyi, markdown]

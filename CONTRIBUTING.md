@@ -39,6 +39,13 @@ uv run python scripts/gen_schema.py --check
 uv run python scripts/coverage_score.py
 ```
 
+Optionally, let Git run the formatter and linter on every commit:
+
+```sh
+uv tool install pre-commit
+pre-commit install
+```
+
 ## Project layout
 
 ```
