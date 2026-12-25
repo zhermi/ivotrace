@@ -35,7 +35,9 @@ stored: the workflow uses [Trusted Publishing](https://docs.pypi.org/trusted-pub
    `[Unreleased]`, and that the CI of `main` is green.
 2. In a pull request `chore(release): <version>`: set `__version__`, move the
    `[Unreleased]` entries under `## [<version>] - <YYYY-MM-DD>` (final releases
-   only) and update the README status if a milestone is reached.
+   only), regenerate `docs/openapi.json` (it records the version:
+   `uv run python scripts/gen_openapi.py`) and update the README status if a
+   milestone is reached.
 3. After the merge, tag the merge commit and push the tag:
    `git tag -a v<version> -m "IvoTrace <version>" && git push origin v<version>`.
 4. Follow the workflow run; approve the `pypi` deployment when asked.

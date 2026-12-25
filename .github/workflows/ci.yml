@@ -28,6 +28,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run python scripts/gen_schema.py --check
+      - run: uv run python scripts/gen_openapi.py --check
 
   test:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
