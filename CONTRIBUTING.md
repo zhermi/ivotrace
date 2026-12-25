@@ -22,7 +22,7 @@ documentation are all welcome. Everyone taking part follows the
 IvoTrace uses [uv](https://docs.astral.sh/uv/) and Python 3.11 or later.
 
 ```sh
-git clone <repository> ivotrace && cd ivotrace
+git clone https://github.com/zhermi/ivotrace.git && cd ivotrace
 uv sync                      # creates .venv with the dev dependencies
 uv run ivotrace --version
 ```
