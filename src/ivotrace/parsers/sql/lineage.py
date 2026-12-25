@@ -384,8 +384,12 @@ class StatementAnalyzer:
                 lineage = self.query(body, parent, env)
                 lineage = self._rename(lineage, alias)
             env[name] = _Cte(name, dataset_id, lineage)
-            self._dataset(dataset_id, name, DatasetKind.CTE, DatasetOrigin.DEFINED).defined_by.add(
-                self.tx
+            self._define(
+                dataset_id,
+                name,
+                DatasetKind.CTE,
+                [ColumnSchema(c.name) for c in lineage.named_columns()],
+                complete=False,
             )
             self._emit_lineage(lineage, dataset_id, [c.name for c in lineage.columns], cte)
         return env
@@ -709,7 +713,9 @@ class StatementAnalyzer:
                     )
                 )
             if relation.open:
-                unresolved.append(relation.alias or (relation.dataset_id or "?"))
+                unresolved.append(
+                    ".".join(relation.qualified) if relation.qualified else relation.alias or "?"
+                )
                 outputs.append(
                     OutputColumn(WILDCARD_COLUMN, self._wildcard_refs(relation, "*"), wildcard=True)
                 )
