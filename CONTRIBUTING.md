@@ -27,6 +27,16 @@ uv sync                      # creates .venv with the dev dependencies
 uv run ivotrace --version
 ```
 
+The server tests run on SQLite. To run them on PostgreSQL too, as the CI does,
+point `IVOTRACE_TEST_DATABASE_URL` to an empty database; each test works in a
+schema of its own and drops it afterwards. For example, with Docker:
+
+```sh
+docker run -d --name ivotrace-test-pg -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_USER=ivotrace -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine
+IVOTRACE_TEST_DATABASE_URL=postgresql+psycopg://ivotrace@127.0.0.1:55432/ivotrace uv run pytest tests/server
+```
+
 Checks to run before opening a pull request (the CI runs the same ones on
 Linux and Windows, Python 3.11 to 3.13):
 

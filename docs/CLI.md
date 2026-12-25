@@ -5,12 +5,15 @@ ivotrace scan      analyze SQL files and build the lineage graph
 ivotrace impact    what a table or column affects, or depends on
 ivotrace export    convert a lineage graph to OpenLineage, HTML or JSON
 ivotrace coverage  report what could not be analyzed
+ivotrace serve     start the server (experimental, needs the server extra)
+ivotrace db        manage the server database
 ivotrace --version
 ```
 
 Every command accepts `-q/--quiet` (errors only) and `-v/--verbose`
 (progress details). Messages go to stderr; results go to stdout or to the
-`--output` file. Nothing is sent over the network.
+`--output` file. Nothing is sent over the network; `serve` only listens for
+requests.
 
 ## Exit codes
 
@@ -18,7 +21,7 @@ Every command accepts `-q/--quiet` (errors only) and `-v/--verbose`
 | --- | --- |
 | `0` | Success. |
 | `1` | Usage error: invalid arguments, unknown path, table or column. The message says what to change. |
-| `2` | Analysis error: invalid lineage or catalog file, unreadable sources, or the `--fail-on` threshold of `scan` was reached. |
+| `2` | Analysis error: invalid lineage or catalog file, unreadable sources, or the `--fail-on` threshold of `scan` was reached. For `serve` and `db`: the server cannot start. |
 
 ## `ivotrace scan`
 
@@ -201,3 +204,41 @@ WARNING (1)
 
 The JSON format has a `summary` object and the list of `entries`. The codes
 are listed in [GRAPH_FORMAT.md](GRAPH_FORMAT.md#coverage-entries).
+
+## `ivotrace serve`
+
+```sh
+ivotrace serve [--data-dir DIR] [--host HOST] [--port PORT] [--unsafe-no-auth] [--reload]
+```
+
+Starts the IvoTrace server and its REST API. It needs the `server` extra
+(`pip install "ivotrace[server]"`); without it, the command says so and exits
+with code `1`. **Experimental**: the server has no authentication yet and
+cannot run scans; see [SERVER.md](SERVER.md).
+
+Before starting, the command locks the instance directory and applies the
+pending database migrations. It then prints the address of the API
+documentation and serves until Ctrl+C.
+
+| Option | Description |
+| --- | --- |
+| `--data-dir DIR` | Instance directory: database, `config.toml` and lock. Default: `$IVOTRACE_DATA_DIR`, else `~/.ivotrace`. |
+| `--host HOST` | Address to listen on. Default: `127.0.0.1`. Any address that is not local is refused, unless `--unsafe-no-auth` is given. |
+| `--port PORT` | TCP port. Default: `8000`. |
+| `--unsafe-no-auth` | Accept a non-local `--host` although anyone who reaches it can read and change every project. Prints a warning. |
+| `--reload` | Restart when the code changes (development only). |
+
+Exit codes: `1` for a missing extra, an invalid setting or a refused address;
+`2` when the server cannot start (another server uses the instance
+directory, the database is unreachable or was upgraded by a newer IvoTrace).
+
+## `ivotrace db upgrade`
+
+```sh
+ivotrace db upgrade [--data-dir DIR]
+```
+
+Applies the pending migrations to the server database, then prints the
+schema revision. `ivotrace serve` does the same at startup; this command lets
+an administrator do it separately, for example after a backup. It refuses to
+run while a server uses the instance directory.
