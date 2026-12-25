@@ -76,10 +76,18 @@ class Naming:
         return Dialect.get_or_raise(sqlglot_dialect(self.dialect))
 
     def normalize(self, name: str, *, quoted: bool = False, table_part: bool = False) -> str:
-        """Normalize an identifier the way the database resolves it."""
+        """Normalize an identifier the way the database resolves it.
+
+        Quoted identifiers keep their case, except in case-insensitive dialects
+        (T-SQL, DuckDB) where ``[Orders]`` and ``orders`` are the same object.
+        """
+        strategy = self._dialect.normalization_strategy
+        if strategy is NormalizationStrategy.CASE_INSENSITIVE:
+            return name.lower()
+        if strategy is NormalizationStrategy.CASE_INSENSITIVE_EXCEPT_TABLES:
+            return name if table_part else name.lower()
         if quoted:
             return name
-        strategy = self._dialect.normalization_strategy
         if strategy is NormalizationStrategy.UPPERCASE:
             return name.upper()
         if strategy is NormalizationStrategy.CASE_SENSITIVE:

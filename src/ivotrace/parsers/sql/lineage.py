@@ -9,6 +9,7 @@ entries. It never guesses: an ambiguous reference is reported, not picked.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from sqlglot import exp
@@ -506,6 +507,8 @@ class StatementAnalyzer:
             return relation
         if isinstance(node, exp.Subquery):
             lineage = self.query(node, scope.parent, ctes)
+            # Rows of a derived table decide the rows of the enclosing query.
+            self._pending_controls.extend(lineage.controls)
             relation = Relation(
                 alias=alias or "",
                 kind=RelationKind.DERIVED,
@@ -546,6 +549,10 @@ class StatementAnalyzer:
     def _select(
         self, node: exp.Select, parent: Scope | None, ctes: dict[str, _Cte]
     ) -> QueryLineage:
+        # Controls found in nested queries (derived tables, scalar subqueries) are
+        # collected per SELECT, so that they end up on this query's result.
+        saved_pending = self._pending_controls
+        self._pending_controls = []
         ctes = self._with(node, parent, ctes)
         scope = Scope(parent=parent)
         scope_ctes = ctes
@@ -641,6 +648,8 @@ class StatementAnalyzer:
                 "SELECT INTO inside a subquery is not supported.",
                 node,
             )
+        result.controls.extend(self._pending_controls)
+        self._pending_controls = saved_pending
         return result
 
     def _projection(
@@ -892,6 +901,10 @@ class StatementAnalyzer:
     ) -> list[Ref]:
         if self._alias_first and name in scope.projection_aliases:
             return self._alias_refs(scope.projection_aliases[name])
+        if isinstance(node, exp.Column) and node.this is not None and not node.this.args.get(
+            "quoted"
+        ) and self.naming.is_pseudo_column(name):
+            return []
         for current in scope.chain():
             known = [r for r in current.relations if r.has_column(name) is True]
             maybe = [r for r in current.relations if r.has_column(name) is None]
@@ -1498,7 +1511,7 @@ class StatementAnalyzer:
         return "unsupported"
 
     def _ignored(self, node: exp.Expression) -> str:
-        name = type(node).__name__
+        name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", type(node).__name__).upper()
         if isinstance(node, exp.Command):
             name = str(node.this or "command").upper()
         self.report(
