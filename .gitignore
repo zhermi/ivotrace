@@ -20,6 +20,9 @@ htmlcov/
 /out.*
 /lineage.*
 
+# Browser automation artifacts
+.playwright-mcp/
+
 # Editors and OS
 .idea/
 .vscode/
