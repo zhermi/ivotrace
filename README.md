@@ -10,7 +10,7 @@ impact analysis, migration proofs and audit evidence.<br>
 No agent in production. No cloud. Runs on your laptop, in CI or on your servers.
 
 [![CI](https://github.com/zhermi/ivotrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zhermi/ivotrace/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/zhermi/ivotrace/blob/main/LICENSE)
 
 [Quickstart](#quickstart) ·
 [Use cases](#use-cases) ·
@@ -66,7 +66,7 @@ ivotrace impact lineage.json --column sales.orders.amount
 ivotrace export lineage.json --format openlineage --output events.json
 ```
 
-See the [CLI reference](docs/CLI.md) for every command and option.
+See the [CLI reference](https://github.com/zhermi/ivotrace/blob/main/docs/CLI.md) for every command and option.
 
 ## Use cases
 
@@ -157,8 +157,8 @@ the same tools.
 
 ### Open formats
 
-- A [documented, versioned JSON format](docs/GRAPH_FORMAT.md) for the provenance
-  graph, with a [JSON Schema](docs/graph-format.schema.json).
+- A [documented, versioned JSON format](https://github.com/zhermi/ivotrace/blob/main/docs/GRAPH_FORMAT.md) for the provenance
+  graph, with a [JSON Schema](https://github.com/zhermi/ivotrace/blob/main/docs/graph-format.schema.json).
 - Export to [OpenLineage](https://openlineage.io) so IvoTrace can feed the
   catalog you already use instead of replacing it.
 
@@ -223,11 +223,11 @@ class CobolParser:
         return ParseResult()
 ```
 
-See [Writing a parser](docs/WRITING_A_PARSER.md) and the complete
-[example plugin](docs/examples/mapping_parser.py).
+See [Writing a parser](https://github.com/zhermi/ivotrace/blob/main/docs/WRITING_A_PARSER.md) and the complete
+[example plugin](https://github.com/zhermi/ivotrace/blob/main/docs/examples/mapping_parser.py).
 
 Every parser is tested against the shared **corpus**: synthetic code samples
-with their expected lineage, in [`corpus/`](corpus). Coverage scores are public,
+with their expected lineage, in [`corpus/`](https://github.com/zhermi/ivotrace/tree/main/corpus). Coverage scores are public,
 so you can see how much each contribution improves.
 
 ## Roadmap
@@ -259,7 +259,7 @@ IvoTrace's engine is and stays open source.
 ## Contributing
 
 Parser plugins, corpus samples, bug reports and documentation are all welcome.
-Start with issues labeled `good first issue` and read [CONTRIBUTING.md](CONTRIBUTING.md).
+Start with issues labeled `good first issue` and read [CONTRIBUTING.md](https://github.com/zhermi/ivotrace/blob/main/CONTRIBUTING.md).
 
 - Write code, comments and documentation in English.
 - Use [Conventional Commits](https://www.conventionalcommits.org/).
@@ -267,4 +267,4 @@ Start with issues labeled `good first issue` and read [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-[MIT License](LICENSE). IvoTrace and Ivoli are trademarks of their owner; the license does not grant rights to use them.
+[MIT License](https://github.com/zhermi/ivotrace/blob/main/LICENSE). IvoTrace and Ivoli are trademarks of their owner; the license does not grant rights to use them.
