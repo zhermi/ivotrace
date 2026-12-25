@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -75,13 +76,68 @@ def test_events_are_deterministic(warehouse_graph: ProvenanceGraph) -> None:
     assert first == second
 
 
+# Attributes whose value the browser loads or navigates to.
+_URL_ATTRIBUTES = frozenset(
+    {"src", "href", "srcset", "action", "formaction", "data", "poster", "background"}
+    | {"xlink:href", "ping", "manifest", "imagesrcset"}
+)
+# An absolute or protocol-relative URL: "https://", "//", "ftp://"...
+_REMOTE = re.compile(r"^\s*(?:[a-z][a-z0-9+.-]*:)?//", re.IGNORECASE)
+# Script and style code that reaches the network.
+_NETWORK_CODE = re.compile(
+    r"""\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b"""
+    r"""|\bimport\s*\(|@import"""
+    r"""|url\(\s*['"]?\s*(?:[a-z][a-z0-9+.-]*:)?//"""
+    r"""|\.(?:src|href)\s*=\s*['"`]\s*(?:[a-z][a-z0-9+.-]*:)?//"""
+    r"""|setAttribute(?:NS)?\([^)]*['"](?:src|href|xlink:href)['"]\s*,\s*['"`]\s*(?:[a-z][a-z0-9+.-]*:)?//""",
+    re.IGNORECASE,
+)
+
+
+class _ExternalResourceFinder(HTMLParser):
+    """Collect everything in an HTML page that would load a resource from the network.
+
+    The JSON data block is not executed, so analyzed code embedded in it (SQL with
+    URLs in comments, for example) is not reported.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.found: list[str] = []
+        self._in_code = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {name: value or "" for name, value in attrs}
+        for name, value in values.items():
+            candidates = value.split(",") if name.endswith("srcset") else [value]
+            remote_url = name in _URL_ATTRIBUTES and any(_REMOTE.match(c) for c in candidates)
+            is_code = name == "style" or name.startswith("on")
+            if remote_url or (is_code and _NETWORK_CODE.search(value)):
+                self.found.append(f"<{tag} {name}={value!r}>")
+        if tag == "meta" and values.get("http-equiv", "").lower() == "refresh":
+            self.found.append(f"<meta http-equiv=refresh content={values.get('content')!r}>")
+        self._in_code = tag == "style" or (
+            tag == "script" and values.get("type", "") != "application/json"
+        )
+
+    def handle_endtag(self, tag: str) -> None:
+        self._in_code = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_code:
+            self.found.extend(m.group(0) for m in _NETWORK_CODE.finditer(data))
+
+
+def _external_resources(html: str) -> list[str]:
+    finder = _ExternalResourceFinder()
+    finder.feed(html)
+    finder.close()
+    return finder.found
+
+
 def test_html_is_self_contained(warehouse_graph: ProvenanceGraph) -> None:
     html = render_html(warehouse_graph)
-    assert not re.search(r"""(src|href)\s*=\s*["']?(https?:)?//""", html)
-    assert "@import" not in html
-    assert not re.search(r"url\(\s*['\"]?https?:", html)
-    assert "fetch(" not in html
-    assert "XMLHttpRequest" not in html
+    assert _external_resources(html) == []
     match = re.search(
         r'<script id="ivotrace-data" type="application/json">(.*?)</script>', html, re.S
     )
@@ -89,6 +145,35 @@ def test_html_is_self_contained(warehouse_graph: ProvenanceGraph) -> None:
     payload = json.loads(match.group(1))
     assert payload["summary"]["statements"] == 5
     assert len(payload["graph"]["datasets"]) == len(warehouse_graph.datasets)
+
+
+@pytest.mark.parametrize(
+    "injected",
+    [
+        '<script src="https://cdn.example.com/lib.js"></script>',
+        '<link rel="stylesheet" href="//fonts.example.com/font.css">',
+        '<img srcset="local.png 1x, https://img.example.com/big.png 2x">',
+        "<style>@import url('https://cdn.example.com/theme.css');</style>",
+        '<div style="background: url(https://img.example.com/bg.png)"></div>',
+        "<script>fetch('/api/lineage');</script>",
+        "<script>import('https://cdn.example.com/module.js');</script>",
+        "<script>document.body.appendChild(new Image()).src = 'https://t.example.com/p.gif';</script>",
+        '<meta http-equiv="refresh" content="0; url=https://example.com/">',
+    ],
+)
+def test_html_offline_check_detects_external_resources(
+    warehouse_graph: ProvenanceGraph, injected: str
+) -> None:
+    # Guards the guard: adding a CDN or any remote resource to the report must fail the test above.
+    html = render_html(warehouse_graph).replace("</head>", injected + "\n</head>", 1)
+    assert _external_resources(html) != []
+
+
+def test_html_offline_check_ignores_urls_in_analyzed_code(tmp_path: Path) -> None:
+    sql = "-- see https://wiki.example.com/fetch(x)\nSELECT 'https://example.com' AS url FROM t;\n"
+    html = render_html(scan(write(tmp_path / "u", {"u.sql": sql}), ScanOptions()))
+    assert "https://example.com" in html
+    assert _external_resources(html) == []
 
 
 def test_html_escapes_embedded_sql(tmp_path: Path) -> None:
