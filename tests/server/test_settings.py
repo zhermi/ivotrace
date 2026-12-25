@@ -90,3 +90,9 @@ def test_the_displayed_database_url_hides_the_password(tmp_path: Path) -> None:
     )
     assert settings.display_database_url == "postgresql+psycopg://ivo:***@db:5432/ivotrace"
     assert "s3cret" not in repr(settings.display_database_url)
+
+
+def test_the_displayed_sqlite_url_keeps_the_path_readable(tmp_path: Path) -> None:
+    settings = load_settings(data_dir=tmp_path)
+    assert settings.display_database_url == settings.resolved_database_url
+    assert "%" not in settings.display_database_url
