@@ -1,11 +1,16 @@
-"""Command-line interface: ``ivotrace scan | impact | export | coverage``.
+"""Command-line interface: ``ivotrace scan | impact | export | coverage | serve | db``.
 
 Exit codes:
 
 * ``0``: success.
-* ``1``: usage error (invalid arguments, unknown path, table or column).
+* ``1``: usage error (invalid arguments, unknown path, table or column,
+  missing server extra, refused server address).
 * ``2``: analysis error (invalid lineage or catalog file, unreadable sources,
-  or the ``--fail-on`` threshold of ``scan`` was reached).
+  or the ``--fail-on`` threshold of ``scan`` was reached), or the server
+  cannot start (instance in use, database unreachable or too new).
+
+The server commands import the server packages only when they run, so the
+other commands work without the ``server`` extra.
 """
 
 from __future__ import annotations
@@ -16,7 +21,7 @@ import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 from ivotrace import __version__
 from ivotrace.graph.model import ProvenanceGraph, Severity
@@ -24,6 +29,9 @@ from ivotrace.graph.model import ProvenanceGraph, Severity
 EXIT_OK = 0
 EXIT_USAGE = 1
 EXIT_ANALYSIS = 2
+
+if TYPE_CHECKING:
+    from ivotrace.server.settings import ServerSettings
 
 log = logging.getLogger("ivotrace")
 
@@ -158,7 +166,46 @@ def build_parser() -> argparse.ArgumentParser:
     coverage.add_argument("--format", choices=["text", "json"], default="text")
     coverage.add_argument("--min-severity", choices=["info", "warning", "error"], default="info")
     _common(coverage)
+
+    serve = sub.add_parser(
+        "serve",
+        help="start the server (needs the server extra)",
+        description=(
+            "Start the IvoTrace server and its REST API. Pending database migrations are "
+            "applied first. Experimental: there is no authentication yet."
+        ),
+    )
+    _instance_options(serve)
+    serve.add_argument("--host", help="address to listen on (default: 127.0.0.1)")
+    serve.add_argument("--port", type=int, help="TCP port (default: 8000)")
+    serve.add_argument(
+        "--unsafe-no-auth",
+        action="store_true",
+        default=None,
+        help="allow a non-local --host although the server has no authentication",
+    )
+    serve.add_argument(
+        "--reload", action="store_true", help="restart when the code changes (development)"
+    )
+    _common(serve)
+
+    db = sub.add_parser("db", help="manage the server database (needs the server extra)")
+    db_sub = db.add_subparsers(
+        dest="db_command", metavar="<command>", required=True, parser_class=_Parser
+    )
+    upgrade = db_sub.add_parser("upgrade", help="apply pending database migrations")
+    _instance_options(upgrade)
+    _common(upgrade)
     return parser
+
+
+def _instance_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        metavar="DIR",
+        help="instance directory (default: $IVOTRACE_DATA_DIR, else ~/.ivotrace)",
+    )
 
 
 def _configure_logging(args: argparse.Namespace) -> None:
@@ -360,7 +407,72 @@ def cmd_coverage(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-_COMMANDS = {"scan": cmd_scan, "impact": cmd_impact, "export": cmd_export, "coverage": cmd_coverage}
+def _server_settings(args: argparse.Namespace) -> ServerSettings:
+    from ivotrace.server import SERVER_EXTRA_HINT, missing_server_modules
+
+    missing = missing_server_modules()
+    if missing:
+        raise UsageError(f"{SERVER_EXTRA_HINT} (missing: {', '.join(missing)})")
+    from ivotrace.server.settings import SettingsError, load_settings
+
+    try:
+        return load_settings(
+            data_dir=args.data_dir,
+            host=getattr(args, "host", None),
+            port=getattr(args, "port", None),
+            unsafe_no_auth=getattr(args, "unsafe_no_auth", None),
+        )
+    except SettingsError as exc:
+        raise UsageError(str(exc)) from exc
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    settings = _server_settings(args)
+    from ivotrace.server.runner import (
+        ServerStartError,
+        UnsafeHostError,
+        banner,
+        check_host,
+        prepare_instance,
+        run_server,
+    )
+
+    try:
+        warning = check_host(settings)
+    except UnsafeHostError as exc:
+        raise UsageError(str(exc)) from exc
+    if warning:
+        print(warning, file=sys.stderr)
+    try:
+        prepare_instance(settings)
+    except ServerStartError as exc:
+        raise AnalysisError(str(exc)) from exc
+    _info(args, banner(settings))
+    level = "warning" if args.quiet else "debug" if args.verbose else "info"
+    run_server(settings, reload=args.reload, log_level=level)
+    return EXIT_OK
+
+
+def cmd_db(args: argparse.Namespace) -> int:
+    settings = _server_settings(args)
+    from ivotrace.server.runner import ServerStartError, prepare_instance
+
+    try:
+        state = prepare_instance(settings)
+    except ServerStartError as exc:
+        raise AnalysisError(str(exc)) from exc
+    _info(args, f"database {settings.display_database_url} is at schema revision {state.current}")
+    return EXIT_OK
+
+
+_COMMANDS = {
+    "scan": cmd_scan,
+    "impact": cmd_impact,
+    "export": cmd_export,
+    "coverage": cmd_coverage,
+    "serve": cmd_serve,
+    "db": cmd_db,
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

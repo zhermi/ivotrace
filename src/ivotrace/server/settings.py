@@ -105,7 +105,11 @@ class ServerSettings(BaseSettings):
     @property
     def display_database_url(self) -> str:
         """Database URL safe to print: the password is masked."""
-        return make_url(self.resolved_database_url).render_as_string(hide_password=True)
+        url = make_url(self.resolved_database_url)
+        if url.get_backend_name() == "sqlite":
+            # No credentials, and rendering would percent-encode the path (C%3A/...).
+            return self.resolved_database_url
+        return url.render_as_string(hide_password=True)
 
 
 def load_settings(**overrides: Any) -> ServerSettings:

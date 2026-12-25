@@ -49,3 +49,10 @@ def create_app(settings: ServerSettings) -> FastAPI:
     install_error_handlers(app)
     app.include_router(api.router, prefix=api.API_PREFIX)
     return app
+
+
+def create_app_from_environment() -> FastAPI:
+    """Application built from ``IVOTRACE_*`` variables and ``config.toml`` (for ``--reload``)."""
+    from ivotrace.server.settings import load_settings
+
+    return create_app(load_settings())
