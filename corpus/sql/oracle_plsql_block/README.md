@@ -12,3 +12,8 @@ An anonymous PL/SQL block followed by a plain `INSERT`.
   column by column.
 - `COMMIT` carries no lineage.
 - After the block, `ORDER_ID` and `AMOUNT` of `DWH.ORDERS` are copied (`direct`) from `STG.ORDERS`.
+
+Reviewed on 2026-12-25: the lineage was derived independently from the SQL and
+`docs/GRAPH_FORMAT.md`, without reading `expected.json`, then compared edge by edge; the only
+difference (the statement inside the block was skipped) was fixed in the engine. The maintainer also
+walked through every edge.
