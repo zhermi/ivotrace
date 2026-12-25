@@ -17,6 +17,15 @@ All notable changes to IvoTrace are documented here. The format follows
 
 - Corpus case `where_join_conditions`. The 38 cases released in 0.1.0 have
   all been checked against a lineage derived independently from the SQL.
+- Experimental server (`pip install "ivotrace[server]"`, see
+  `docs/SERVER.md`): `ivotrace serve` starts a REST API under `/api/v1` with
+  health and readiness probes and the management of projects. Its contract is
+  `docs/openapi.json`. There is no authentication yet, so the server refuses
+  non-local addresses unless `--unsafe-no-auth` is given; it cannot run scans
+  yet.
+- Server database on SQLite (default) or PostgreSQL (`ivotrace[postgres]`),
+  with migrations applied at startup or by `ivotrace db upgrade`, and storage
+  of lineage graphs.
 
 ## [0.1.0] - 2026-12-25
 

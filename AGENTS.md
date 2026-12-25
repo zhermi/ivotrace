@@ -59,15 +59,17 @@ src/ivotrace/
   scanner.py  file discovery, decoding, cross-file resolution
   corpus.py   corpus runner and expected.json projection
   cli.py      command-line interface
+  server/     FastAPI server (experimental): app, settings, instance lock, runner,
+              api/ (routes, schemas), services/, db/ (models, migrations), security/
 corpus/       code samples with expected lineage (the reference)
-docs/         GRAPH_FORMAT.md, CLI.md, WRITING_A_PARSER.md
+docs/         GRAPH_FORMAT.md, CLI.md, SERVER.md, WRITING_A_PARSER.md, openapi.json, adr/
 scripts/      gen_schema.py, gen_openapi.py, update_corpus.py, coverage_score.py
 tests/
 planning/     private planning documents (Git-ignored, not for agents to publish)
 ```
 
-Future phases add `src/ivotrace/server/` (FastAPI) and `frontend/` (React);
-follow the `backend-api` and `frontend` skills when they start.
+Server work follows the `backend-api` skill; a later phase adds `frontend/`
+(React), following the `frontend` skill.
 
 ## Code conventions
 
