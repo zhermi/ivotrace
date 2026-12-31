@@ -139,7 +139,7 @@ def test_missing_server_extra(
 
 def test_db_upgrade(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["db", "upgrade", "--data-dir", str(tmp_path)]) == 0
-    assert "is at schema revision 0001" in capsys.readouterr().err
+    assert f"is at schema revision {migrate.head_revision()}" in capsys.readouterr().err
     assert cli.main(["db", "upgrade", "--data-dir", str(tmp_path), "-q"]) == 0
     assert capsys.readouterr().err == ""
 
@@ -192,7 +192,11 @@ def test_the_real_server_answers(tmp_path: Path) -> None:
                 if server.poll() is not None or time.monotonic() > deadline:
                     raise
                 time.sleep(0.2)
-        assert body == {"status": "ready", "database": "ok", "schema_revision": "0001"}
+        assert body == {
+            "status": "ready",
+            "database": "ok",
+            "schema_revision": migrate.head_revision(),
+        }
         request = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/v1/projects",
             data=json.dumps({"name": "warehouse"}).encode(),

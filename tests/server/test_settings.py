@@ -96,3 +96,46 @@ def test_the_displayed_sqlite_url_keeps_the_path_readable(tmp_path: Path) -> Non
     settings = load_settings(data_dir=tmp_path)
     assert settings.display_database_url == settings.resolved_database_url
     assert "%" not in settings.display_database_url
+
+
+def test_scan_and_archive_limits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    defaults = load_settings(data_dir=tmp_path)
+    assert defaults.scan_workers == 2
+    assert defaults.scan_timeout == 30 * 60
+    assert defaults.scan_memory_limit == 2 * 1024**3
+    assert defaults.max_upload_size == 200 * 1024**2
+    assert defaults.max_extracted_size == 2 * 1024**3
+    assert defaults.max_file_size == 20 * 1024**2
+    assert (defaults.max_archive_files, defaults.max_compression_ratio) == (50_000, 100)
+
+    _config(tmp_path, "max_upload_size = '50MiB'\nscan_workers = 4\nscan_timeout = 600\n")
+    from_file = load_settings(data_dir=tmp_path)
+    assert from_file.max_upload_size == 50 * 1024**2
+    assert (from_file.scan_workers, from_file.scan_timeout) == (4, 600)
+
+    monkeypatch.setenv("IVOTRACE_MAX_UPLOAD_SIZE", "10MB")  # decimal unit
+    monkeypatch.setenv("IVOTRACE_SCAN_WORKERS", "3")
+    from_variable = load_settings(data_dir=tmp_path)
+    assert from_variable.max_upload_size == 10_000_000
+    assert (from_variable.scan_workers, from_variable.scan_timeout) == (3, 600)
+
+    assert load_settings(data_dir=tmp_path, scan_workers=1).scan_workers == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("scan_workers", 0),
+        ("scan_timeout", 0),
+        ("scan_memory_limit", "0B"),
+        ("max_upload_size", -1),
+        ("max_extracted_size", 0),
+        ("max_file_size", "0B"),
+        ("max_archive_files", 0),
+        ("max_compression_ratio", 0),
+        ("max_upload_size", "a lot"),
+    ],
+)
+def test_limits_must_be_positive(tmp_path: Path, name: str, value: object) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings(data_dir=tmp_path, **{name: value})

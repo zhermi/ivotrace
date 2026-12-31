@@ -50,11 +50,17 @@ def _script() -> ScriptDirectory:
     return ScriptDirectory.from_config(_config())
 
 
+def head_revision() -> str:
+    """Latest schema revision shipped with this IvoTrace."""
+    head = _script().get_current_head()
+    assert head is not None, "the package ships no migration"
+    return head
+
+
 def schema_state(engine: Engine) -> SchemaState:
     """Read the database revision; raise :class:`DatabaseTooNewError` if it is unknown here."""
     script = _script()
-    head = script.get_current_head()
-    assert head is not None, "the package ships no migration"
+    head = head_revision()
     with engine.connect() as connection:
         current = MigrationContext.configure(connection).get_current_revision()
     if current is not None and current not in {rev.revision for rev in script.walk_revisions()}:
@@ -65,12 +71,16 @@ def schema_state(engine: Engine) -> SchemaState:
     return SchemaState(current=current, head=head)
 
 
-def upgrade(engine: Engine) -> SchemaState:
-    """Apply pending migrations and return the new state."""
+def upgrade(engine: Engine, revision: str = "head") -> SchemaState:
+    """Apply pending migrations up to ``revision`` (the latest by default); return the new state.
+
+    Only tests stop at an older revision, to check that a migration keeps existing data.
+    """
     before = schema_state(engine)
-    if not before.up_to_date:
+    target = before.head if revision == "head" else revision
+    if before.current != target:
         logger.info(
-            "upgrading the database schema from %s to %s", before.current or "empty", before.head
+            "upgrading the database schema from %s to %s", before.current or "empty", target
         )
-        command.upgrade(_config(engine), "head")
+        command.upgrade(_config(engine), target)
     return schema_state(engine)

@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from pydantic import Field, ValidationError, field_validator
+from pydantic import ByteSize, Field, ValidationError, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -23,6 +23,8 @@ from sqlalchemy.engine import make_url
 ENV_PREFIX = "IVOTRACE_"
 CONFIG_FILE = "config.toml"
 DATABASE_FILE = "ivotrace.db"
+MIB = 1024 * 1024
+GIB = 1024 * MIB
 
 
 class SettingsError(ValueError):
@@ -70,6 +72,30 @@ class ServerSettings(BaseSettings):
     unsafe_no_auth: bool = Field(
         default=False,
         description="Allow listening on a non-local address although there is no authentication.",
+    )
+    scan_workers: int = Field(default=2, ge=1, le=64, description="Scans run at the same time.")
+    scan_timeout: int = Field(
+        default=30 * 60, ge=1, description="Maximum duration of a scan, in seconds."
+    )
+    scan_memory_limit: ByteSize = Field(
+        default=ByteSize(2 * GIB), gt=0, description="Maximum memory of a scan, e.g. '2GiB'."
+    )
+    max_upload_size: ByteSize = Field(
+        default=ByteSize(200 * MIB), gt=0, description="Maximum size of an uploaded archive."
+    )
+    max_extracted_size: ByteSize = Field(
+        default=ByteSize(2 * GIB), gt=0, description="Maximum total size of an archive's files."
+    )
+    max_file_size: ByteSize = Field(
+        default=ByteSize(20 * MIB), gt=0, description="Maximum size of one file of an archive."
+    )
+    max_archive_files: int = Field(
+        default=50_000, ge=1, description="Maximum number of files in an archive."
+    )
+    max_compression_ratio: int = Field(
+        default=100,
+        ge=1,
+        description="Maximum ratio between the extracted and compressed size of a file.",
     )
 
     @field_validator("data_dir")
