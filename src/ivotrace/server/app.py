@@ -15,14 +15,17 @@ from ivotrace.server.errors import install_error_handlers
 from ivotrace.server.instance import InstanceLock
 from ivotrace.server.services.archives import clear_uploads
 from ivotrace.server.settings import ServerSettings
+from ivotrace.server.workers.dispatcher import Dispatcher
 
 
-def create_app(settings: ServerSettings) -> FastAPI:
+def create_app(settings: ServerSettings, *, scan_parsers: str | None = None) -> FastAPI:
     """Build the FastAPI application for one instance.
 
     When the application starts, it takes the instance lock (a second server
-    on the same directory fails), connects to the database and applies the
-    pending migrations (ADR 0008). Everything is released when it stops.
+    on the same directory fails), connects to the database, applies the
+    pending migrations (ADR 0008) and starts the scan dispatcher (ADR 0009).
+    Everything is released when it stops. ``scan_parsers`` replaces the
+    parsers of scans; only tests set it.
     """
 
     @asynccontextmanager
@@ -34,7 +37,13 @@ def create_app(settings: ServerSettings) -> FastAPI:
                 clear_uploads(settings.data_dir)
                 app.state.engine = engine
                 app.state.sessions = session_factory(engine)
-                yield
+                dispatcher = Dispatcher(settings, app.state.sessions, parsers=scan_parsers)
+                app.state.dispatcher = dispatcher
+                dispatcher.start()
+                try:
+                    yield
+                finally:
+                    dispatcher.stop()
             finally:
                 engine.dispose()
 

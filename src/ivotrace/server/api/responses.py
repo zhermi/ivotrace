@@ -19,6 +19,22 @@ VALIDATION: Responses = {422: {"model": ErrorResponse, "description": "VALIDATIO
 """Documented on every domain router: the request body or parameters are invalid."""
 
 
+def documented_as_json(*errors: type[ServiceError]) -> Responses:
+    """Like :func:`documented`, for routes whose success is not JSON (errors still are).
+
+    FastAPI documents a route's other responses with the route's media type;
+    this spells out that errors, validation included, are JSON.
+    """
+    schema = {"$ref": "#/components/schemas/ErrorResponse"}
+    return {
+        status: {
+            "description": response["description"],
+            "content": {"application/json": {"schema": schema}},
+        }
+        for status, response in {**VALIDATION, **documented(*errors)}.items()
+    }
+
+
 def documented(*errors: type[ServiceError]) -> Responses:
     """OpenAPI responses of a route that may raise ``errors``, grouped by status code."""
     codes: dict[int, list[str]] = {}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Response
 
-from ivotrace.server.api.deps import SessionDep, SettingsDep
+from ivotrace.server.api.deps import DispatcherDep, SessionDep, SettingsDep
 from ivotrace.server.api.responses import VALIDATION, Cursor, Limit, documented
 from ivotrace.server.api.schemas.common import DEFAULT_LIMIT
 from ivotrace.server.api.schemas.projects import (
@@ -14,7 +14,7 @@ from ivotrace.server.api.schemas.projects import (
     ProjectUpdate,
 )
 from ivotrace.server.security.access import Access, require
-from ivotrace.server.services import projects
+from ivotrace.server.services import projects, scans
 from ivotrace.server.services.pagination import InvalidCursorError
 
 router = APIRouter(prefix="/projects", tags=["projects"], responses=VALIDATION)
@@ -85,7 +85,14 @@ def update_project(project_id: str, body: ProjectUpdate, session: SessionDep) ->
     dependencies=[require(Access.LOCAL)],
     responses=_NOT_FOUND,
 )
-def delete_project(project_id: str, session: SessionDep, settings: SettingsDep) -> Response:
-    """Delete a project with its sources, scans and graphs. This cannot be undone."""
+def delete_project(
+    project_id: str, session: SessionDep, settings: SettingsDep, dispatcher: DispatcherDep
+) -> Response:
+    """Delete a project with its sources, scans and graphs; running scans are stopped first.
+
+    This cannot be undone.
+    """
+    projects.get_project(session, project_id)
+    dispatcher.cancel_and_wait(scans.running_scan_ids(session, project_id=project_id))
     projects.delete_project(session, project_id, settings.data_dir)
     return Response(status_code=204)

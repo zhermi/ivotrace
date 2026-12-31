@@ -10,6 +10,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from ivotrace.server.settings import ServerSettings
+from ivotrace.server.workers.dispatcher import Dispatcher
 
 
 def get_engine(request: Request) -> Engine:
@@ -31,6 +32,13 @@ def get_settings(request: Request) -> ServerSettings:
     return settings
 
 
+def get_dispatcher(request: Request) -> Dispatcher:
+    """Scan dispatcher of the running instance."""
+    dispatcher: Dispatcher = request.app.state.dispatcher
+    return dispatcher
+
+
 EngineDep = Annotated[Engine, Depends(get_engine)]
+DispatcherDep = Annotated[Dispatcher, Depends(get_dispatcher)]
 SettingsDep = Annotated[ServerSettings, Depends(get_settings)]
 SessionDep = Annotated[Session, Depends(get_session)]

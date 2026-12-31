@@ -138,9 +138,10 @@ def _run(job: ScanJob, log: BoundedLog) -> dict[str, Any]:
         "edges": len(graph.edges),
         "coverage": dict(sorted(severities.items())),
     }
+    entries = len(graph.coverage)
     log.line(
         f"scanned {stats['files']} file(s): {stats['datasets']} dataset(s), "
-        f"{stats['edges']} edge(s), {len(graph.coverage)} coverage entr(y/ies)"
+        f"{stats['edges']} edge(s), {entries} coverage entr{'y' if entries == 1 else 'ies'}"
     )
     return stats
 
