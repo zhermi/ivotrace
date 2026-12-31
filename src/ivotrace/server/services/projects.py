@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ivotrace.server.db.models import Project
+from ivotrace.server.db.models import Project, Source
+from ivotrace.server.services.archives import remove_source_archives
 from ivotrace.server.services.errors import ConflictError, NotFoundError
 from ivotrace.server.services.pagination import paginate
 
@@ -96,7 +98,11 @@ def update_project(session: Session, project_id: str, changes: dict[str, Any]) -
     return project
 
 
-def delete_project(session: Session, project_id: str) -> None:
-    """Delete a project with its sources, scans and graphs."""
-    session.delete(get_project(session, project_id))
+def delete_project(session: Session, project_id: str, data_dir: Path) -> None:
+    """Delete a project with its sources, their archives, scans and graphs."""
+    project = get_project(session, project_id)
+    source_ids = list(session.scalars(select(Source.id).where(Source.project_id == project_id)))
+    session.delete(project)
     session.commit()
+    for source_id in source_ids:
+        remove_source_archives(data_dir, source_id)

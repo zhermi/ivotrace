@@ -9,6 +9,8 @@ from fastapi import Depends, Request
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from ivotrace.server.settings import ServerSettings
+
 
 def get_engine(request: Request) -> Engine:
     """Database engine of the running instance."""
@@ -23,5 +25,12 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
 
 
+def get_settings(request: Request) -> ServerSettings:
+    """Settings of the running instance."""
+    settings: ServerSettings = request.app.state.settings
+    return settings
+
+
 EngineDep = Annotated[Engine, Depends(get_engine)]
+SettingsDep = Annotated[ServerSettings, Depends(get_settings)]
 SessionDep = Annotated[Session, Depends(get_session)]

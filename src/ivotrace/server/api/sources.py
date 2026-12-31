@@ -2,14 +2,32 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Response
+from typing import Any
 
-from ivotrace.server.api.deps import SessionDep
+from fastapi import APIRouter, Request, Response
+from fastapi.concurrency import run_in_threadpool
+
+from ivotrace.server.api.deps import SessionDep, SettingsDep
 from ivotrace.server.api.responses import VALIDATION, Cursor, Limit, documented
 from ivotrace.server.api.schemas.common import DEFAULT_LIMIT
-from ivotrace.server.api.schemas.sources import SourceCreate, SourceOut, SourcePage, SourceUpdate
+from ivotrace.server.api.schemas.sources import (
+    ArchiveOut,
+    ArchivePage,
+    SourceCreate,
+    SourceOut,
+    SourcePage,
+    SourceUpdate,
+)
+from ivotrace.server.errors import ApiError, ErrorResponse
 from ivotrace.server.security.access import Access, require
-from ivotrace.server.services import sources
+from ivotrace.server.services import sources, uploads
+from ivotrace.server.services.archives import (
+    ArchiveInvalidError,
+    ArchiveLimits,
+    ArchiveTooLargeError,
+    Receiver,
+    new_upload_file,
+)
 from ivotrace.server.services.pagination import InvalidCursorError
 from ivotrace.server.services.projects import ProjectNotFoundError
 
@@ -82,7 +100,96 @@ def update_source(source_id: str, body: SourceUpdate, session: SessionDep) -> So
     dependencies=[require(Access.LOCAL)],
     responses=documented(sources.SourceNotFoundError),
 )
-def delete_source(source_id: str, session: SessionDep) -> Response:
+def delete_source(source_id: str, session: SessionDep, settings: SettingsDep) -> Response:
     """Delete a source with its archives, scans and graphs. This cannot be undone."""
-    sources.delete_source(session, source_id)
+    sources.delete_source(session, source_id, settings.data_dir)
     return Response(status_code=204)
+
+
+ZIP_TYPES = frozenset(
+    {"application/zip", "application/x-zip-compressed", "application/octet-stream"}
+)
+"""Accepted request types: browsers on Windows send ``application/x-zip-compressed``."""
+
+_UPLOAD_BODY: dict[str, Any] = {
+    "requestBody": {
+        "required": True,
+        "description": "The ZIP archive itself, as the raw request body.",
+        "content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}},
+    }
+}
+
+
+@router.post(
+    "/sources/{source_id}/upload",
+    operation_id="upload_archive",
+    summary="Upload an archive",
+    status_code=201,
+    dependencies=[require(Access.LOCAL)],
+    openapi_extra=_UPLOAD_BODY,
+    responses={
+        200: {"model": ArchiveOut, "description": "This archive was already kept."},
+        **documented(sources.SourceNotFoundError, ArchiveInvalidError, ArchiveTooLargeError),
+        415: {"model": ErrorResponse, "description": "UNSUPPORTED_MEDIA_TYPE"},
+    },
+)
+async def upload_archive(
+    source_id: str, request: Request, response: Response, session: SessionDep, settings: SettingsDep
+) -> ArchiveOut:
+    """Send a ZIP archive of code (the raw body, `Content-Type: application/zip`).
+
+    The archive is checked before it is kept: relative and portable names, no
+    links or special files, no encryption, and limits on its size, number of
+    files and compression ratio. Sending the same archive again keeps one copy
+    and makes it the latest archive of the source again.
+    """
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type not in ZIP_TYPES:
+        raise ApiError(
+            415,
+            "UNSUPPORTED_MEDIA_TYPE",
+            "send the archive as the raw request body with Content-Type: application/zip",
+        )
+    limits = ArchiveLimits.from_settings(settings)
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limits.max_upload_size:
+        raise ArchiveTooLargeError("max_upload_size", limits.max_upload_size)
+    await run_in_threadpool(sources.get_source, session, source_id)
+
+    receiver = await run_in_threadpool(
+        Receiver, new_upload_file(settings.data_dir), limits.max_upload_size
+    )
+    try:
+        async for chunk in request.stream():
+            await run_in_threadpool(receiver.write, chunk)
+        sha256 = receiver.close()
+        archive, created = await run_in_threadpool(
+            uploads.store_upload,
+            session,
+            settings.data_dir,
+            source_id,
+            receiver.path,
+            sha256,
+            receiver.size,
+            limits,
+        )
+    finally:
+        receiver.discard()
+    if not created:
+        response.status_code = 200
+    return ArchiveOut.model_validate(archive)
+
+
+@router.get(
+    "/sources/{source_id}/archives",
+    operation_id="list_archives",
+    summary="List the archives of a source",
+    dependencies=[require(Access.LOCAL)],
+    responses=documented(sources.SourceNotFoundError, InvalidCursorError),
+)
+def list_archives(
+    source_id: str, session: SessionDep, limit: Limit = DEFAULT_LIMIT, cursor: Cursor = None
+) -> ArchivePage:
+    """Archives of a source, by first upload, one page at a time."""
+    items, next_cursor = uploads.list_archives(session, source_id, limit=limit, cursor=cursor)
+    return ArchivePage(items=[ArchiveOut.model_validate(a) for a in items], next_cursor=next_cursor)
