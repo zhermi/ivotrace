@@ -61,14 +61,22 @@ def _memory(process: psutil.Process) -> int:
     return total
 
 
-def _kill_tree(process: psutil.Process) -> None:
-    members = _tree(process)
-    for member in members:
+def _kill_tree(process: multiprocessing.process.BaseProcess, watched: psutil.Process) -> None:
+    """Kill the scan process and its children, and reap them.
+
+    The scan process itself is killed and reaped through ``multiprocessing``:
+    on Linux, letting ``psutil`` wait for it would reap it behind
+    ``multiprocessing``'s back, which then believes it still runs.
+    """
+    children = _tree(watched)[1:]
+    process.kill()
+    for member in children:
         try:
             member.kill()
         except psutil.NoSuchProcess:
             continue
-    psutil.wait_procs(members, timeout=5)
+    psutil.wait_procs(children, timeout=5)
+    process.join(5)
 
 
 def _read_log(job: ScanJob) -> tuple[str, bool]:
@@ -121,7 +129,7 @@ def run_job(job: ScanJob, limits: ProcessLimits, cancel: threading.Event) -> Sca
         elif _memory(watched) > limits.memory:
             reason = SCAN_OUT_OF_MEMORY
         if reason is not None:
-            _kill_tree(watched)
+            _kill_tree(process, watched)
             break
         process.join(limits.poll_interval)
     process.join()
