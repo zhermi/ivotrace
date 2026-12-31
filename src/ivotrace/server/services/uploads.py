@@ -62,12 +62,15 @@ def store_upload(
         target = archive_path(data_dir, source_id, sha256)
         target.parent.mkdir(parents=True, exist_ok=True)
         received.replace(target)
+        now = utc_now()
         archive = SourceArchive(
             source_id=source_id,
             sha256=sha256,
             size=size,
             extracted_size=contents.extracted_size,
             file_count=contents.file_count,
+            created_at=now,
+            uploaded_at=now,
         )
         session.add(archive)
         try:

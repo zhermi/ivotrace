@@ -37,6 +37,10 @@ def entry(
     info = zipfile.ZipInfo("placeholder", date_time=(2026, 12, 31, 0, 0, 0))
     info.filename = name  # set after construction: kept as is, even with '\\'
     info.compress_type = zipfile.ZIP_DEFLATED
+    # By default, what Python writes on Linux: Unix permissions without a file type,
+    # whatever the system running the tests.
+    info.create_system = 3
+    info.external_attr = 0o600 << 16
     if unix_mode is not None:
         info.create_system = 3
         info.external_attr = unix_mode << 16
@@ -108,9 +112,10 @@ def test_explicit_folders_and_regular_unix_files_are_accepted(tmp_path: Path) ->
         (entry("a/", unix_mode=stat.S_IFDIR | 0o755), b""),
         (entry("a/x.sql", unix_mode=stat.S_IFREG | 0o644), SQL),
         (entry("a/y.sql", dos_attributes=0x20), SQL),  # "archive" attribute of Windows
+        (entry("a/z.sql", unix_mode=0o600), SQL),  # permissions without a file type
         ("a/", b""),  # the same folder twice is harmless
     )
-    assert check_archive(write(tmp_path, data), LIMITS).file_count == 2
+    assert check_archive(write(tmp_path, data), LIMITS).file_count == 3
 
 
 @pytest.mark.parametrize(
