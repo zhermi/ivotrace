@@ -2,36 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any
-
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Response
 
 from ivotrace.server.api.deps import SessionDep
-from ivotrace.server.api.schemas.common import DEFAULT_LIMIT, MAX_LIMIT
+from ivotrace.server.api.responses import VALIDATION, Cursor, Limit, documented
+from ivotrace.server.api.schemas.common import DEFAULT_LIMIT
 from ivotrace.server.api.schemas.projects import (
     ProjectCreate,
     ProjectOut,
     ProjectPage,
     ProjectUpdate,
 )
-from ivotrace.server.errors import ErrorResponse
 from ivotrace.server.security.access import Access, require
 from ivotrace.server.services import projects
+from ivotrace.server.services.pagination import InvalidCursorError
 
-_INVALID: dict[int | str, dict[str, Any]] = {
-    422: {"model": ErrorResponse, "description": "VALIDATION_ERROR"}
-}
-router = APIRouter(prefix="/projects", tags=["projects"], responses=_INVALID)
+router = APIRouter(prefix="/projects", tags=["projects"], responses=VALIDATION)
 
-_NOT_FOUND: dict[int | str, dict[str, Any]] = {
-    404: {"model": ErrorResponse, "description": "PROJECT_NOT_FOUND"}
-}
-_NAME_TAKEN: dict[int | str, dict[str, Any]] = {
-    409: {"model": ErrorResponse, "description": "PROJECT_NAME_TAKEN"}
-}
-
-Limit = Annotated[int, Query(ge=1, le=MAX_LIMIT, description="Number of items per page.")]
-Cursor = Annotated[str | None, Query(description="next_cursor of the previous page.")]
+_NOT_FOUND = documented(projects.ProjectNotFoundError)
+_NAME_TAKEN = documented(projects.ProjectNameTakenError)
 
 
 @router.get(
@@ -39,7 +28,7 @@ Cursor = Annotated[str | None, Query(description="next_cursor of the previous pa
     operation_id="list_projects",
     summary="List projects",
     dependencies=[require(Access.LOCAL)],
-    responses={400: {"model": ErrorResponse, "description": "INVALID_CURSOR"}},
+    responses=documented(InvalidCursorError),
 )
 def list_projects(
     session: SessionDep, limit: Limit = DEFAULT_LIMIT, cursor: Cursor = None
@@ -80,7 +69,7 @@ def get_project(project_id: str, session: SessionDep) -> ProjectOut:
     operation_id="update_project",
     summary="Update a project",
     dependencies=[require(Access.LOCAL)],
-    responses={**_NOT_FOUND, **_NAME_TAKEN},
+    responses=documented(projects.ProjectNotFoundError, projects.ProjectNameTakenError),
 )
 def update_project(project_id: str, body: ProjectUpdate, session: SessionDep) -> ProjectOut:
     """Change the fields given in the body; the others are kept."""
