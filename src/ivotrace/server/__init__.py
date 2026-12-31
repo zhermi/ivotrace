@@ -10,7 +10,7 @@ from __future__ import annotations
 import importlib.util
 
 SERVER_EXTRA_HINT = 'the server needs extra packages: pip install "ivotrace[server]"'
-_SERVER_MODULES = ("fastapi", "uvicorn", "sqlalchemy", "alembic", "pydantic_settings")
+_SERVER_MODULES = ("fastapi", "uvicorn", "sqlalchemy", "alembic", "pydantic_settings", "psutil")
 
 
 def missing_server_modules() -> list[str]:
