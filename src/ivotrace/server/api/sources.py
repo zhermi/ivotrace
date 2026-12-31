@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
-from ivotrace.server.api.deps import SessionDep, SettingsDep
+from ivotrace.server.api.deps import DispatcherDep, SessionDep, SettingsDep
 from ivotrace.server.api.responses import VALIDATION, Cursor, Limit, documented
 from ivotrace.server.api.schemas.common import DEFAULT_LIMIT
 from ivotrace.server.api.schemas.sources import (
@@ -20,7 +20,7 @@ from ivotrace.server.api.schemas.sources import (
 )
 from ivotrace.server.errors import ApiError, ErrorResponse
 from ivotrace.server.security.access import Access, require
-from ivotrace.server.services import sources, uploads
+from ivotrace.server.services import scans, sources, uploads
 from ivotrace.server.services.archives import (
     ArchiveInvalidError,
     ArchiveLimits,
@@ -100,8 +100,15 @@ def update_source(source_id: str, body: SourceUpdate, session: SessionDep) -> So
     dependencies=[require(Access.LOCAL)],
     responses=documented(sources.SourceNotFoundError),
 )
-def delete_source(source_id: str, session: SessionDep, settings: SettingsDep) -> Response:
-    """Delete a source with its archives, scans and graphs. This cannot be undone."""
+def delete_source(
+    source_id: str, session: SessionDep, settings: SettingsDep, dispatcher: DispatcherDep
+) -> Response:
+    """Delete a source with its archives, scans and graphs; its running scans are stopped first.
+
+    This cannot be undone.
+    """
+    sources.get_source(session, source_id)
+    dispatcher.cancel_and_wait(scans.running_scan_ids(session, source_id=source_id))
     sources.delete_source(session, source_id, settings.data_dir)
     return Response(status_code=204)
 
