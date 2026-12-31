@@ -53,6 +53,12 @@ class ScanOptions:
     parser_options: Mapping[str, Any] = field(default_factory=dict)
     timestamp: bool = False
     """Record the current time in ``metadata.generated_at`` (output no longer reproducible)."""
+    detect_git_revision: bool = True
+    """Run ``git`` in the scanned folder to record its commit in ``metadata.source_commit``.
+
+    Turn it off for code that is not trusted (the server's uploaded archives):
+    a hostile ``.git/config`` can make ``git status`` run a command.
+    """
 
 
 @dataclass
@@ -264,7 +270,7 @@ def scan(
             )
         )
     merged = merge_fragments(fragments)
-    commit, dirty = source_revision(root)
+    commit, dirty = source_revision(root) if options.detect_git_revision else (None, None)
     metadata = Metadata(
         ivotrace_version=__version__,
         generated_at=_timestamp(options.timestamp),

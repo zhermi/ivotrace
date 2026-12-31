@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from ivotrace import scanner as scanner_module
 from ivotrace.graph.serialize import dumps
 from ivotrace.parsers.base import ParseContext, ParseResult
 from ivotrace.parsers.sql import SqlParser
@@ -157,3 +158,18 @@ def test_catalog_errors(tmp_path: Path, content: str, message: str) -> None:
     path.write_text(content, encoding="utf-8")
     with pytest.raises(CatalogError, match=message):
         load_catalog_file(path)
+
+
+def test_git_is_not_run_when_revision_detection_is_off(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Untrusted code may carry a hostile .git/config (core.fsmonitor runs a command).
+    (tmp_path / "load.sql").write_text("INSERT INTO t SELECT a FROM s;\n", encoding="utf-8")
+
+    def no_git(root: Path, *args: str) -> str | None:
+        raise AssertionError(f"git {' '.join(args)} was run in {root}")
+
+    monkeypatch.setattr(scanner_module, "_git", no_git)
+    graph = scan(tmp_path, ScanOptions(detect_git_revision=False))
+    assert (graph.metadata.source_commit, graph.metadata.source_dirty) == (None, None)
+    assert len(graph.metadata.files) == 1
