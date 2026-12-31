@@ -124,3 +124,20 @@ class SourceOut(BaseModel):
 
 class SourcePage(Page[SourceOut]):
     """One page of sources."""
+
+
+class ArchiveOut(BaseModel):
+    """An archive uploaded to a source."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    sha256: str = Field(description="SHA-256 of the archive; it identifies the archive.")
+    size: int = Field(description="Size of the archive, in bytes.")
+    extracted_size: int = Field(description="Total size of its files, in bytes.")
+    file_count: int = Field(description="Number of files in the archive.")
+    created_at: datetime = Field(description="First upload of this archive.")
+    uploaded_at: datetime = Field(description="Last upload of this archive.")
+
+
+class ArchivePage(Page[ArchiveOut]):
+    """One page of archives."""

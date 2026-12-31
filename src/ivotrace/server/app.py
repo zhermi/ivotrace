@@ -13,6 +13,7 @@ from ivotrace.server.db import migrate
 from ivotrace.server.db.session import create_db_engine, session_factory
 from ivotrace.server.errors import install_error_handlers
 from ivotrace.server.instance import InstanceLock
+from ivotrace.server.services.archives import clear_uploads
 from ivotrace.server.settings import ServerSettings
 
 
@@ -30,6 +31,7 @@ def create_app(settings: ServerSettings) -> FastAPI:
             engine = create_db_engine(settings.resolved_database_url)
             try:
                 migrate.upgrade(engine)
+                clear_uploads(settings.data_dir)
                 app.state.engine = engine
                 app.state.sessions = session_factory(engine)
                 yield

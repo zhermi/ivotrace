@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -10,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ivotrace.server.db.models import Source, SourceKind
+from ivotrace.server.services.archives import remove_source_archives
 from ivotrace.server.services.errors import ConflictError, InvalidRequestError, NotFoundError
 from ivotrace.server.services.pagination import paginate
 from ivotrace.server.services.projects import get_project
@@ -123,7 +125,8 @@ def update_source(session: Session, source_id: str, changes: dict[str, Any]) -> 
     return source
 
 
-def delete_source(session: Session, source_id: str) -> None:
-    """Delete a source with its archive records, scans and graphs."""
+def delete_source(session: Session, source_id: str, data_dir: Path) -> None:
+    """Delete a source with its archives, scans and graphs."""
     session.delete(get_source(session, source_id))
     session.commit()
+    remove_source_archives(data_dir, source_id)

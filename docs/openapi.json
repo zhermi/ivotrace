@@ -1,6 +1,83 @@
 {
   "components": {
     "schemas": {
+      "ArchiveOut": {
+        "description": "An archive uploaded to a source.",
+        "properties": {
+          "created_at": {
+            "description": "First upload of this archive.",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "extracted_size": {
+            "description": "Total size of its files, in bytes.",
+            "title": "Extracted Size",
+            "type": "integer"
+          },
+          "file_count": {
+            "description": "Number of files in the archive.",
+            "title": "File Count",
+            "type": "integer"
+          },
+          "sha256": {
+            "description": "SHA-256 of the archive; it identifies the archive.",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "description": "Size of the archive, in bytes.",
+            "title": "Size",
+            "type": "integer"
+          },
+          "uploaded_at": {
+            "description": "Last upload of this archive.",
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256",
+          "size",
+          "extracted_size",
+          "file_count",
+          "created_at",
+          "uploaded_at"
+        ],
+        "title": "ArchiveOut",
+        "type": "object"
+      },
+      "ArchivePage": {
+        "description": "One page of archives.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ArchiveOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cursor of the next page, or null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ArchivePage",
+        "type": "object"
+      },
       "ErrorBody": {
         "description": "Content of an error response.",
         "properties": {
@@ -1167,6 +1244,206 @@
           }
         },
         "summary": "Update a source",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/archives": {
+      "get": {
+        "description": "Archives of a source, by first upload, one page at a time.",
+        "operationId": "list_archives",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of items per page.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Number of items per page.",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "next_cursor of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "next_cursor of the previous page.",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "INVALID_CURSOR"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "SOURCE_NOT_FOUND"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "VALIDATION_ERROR"
+          }
+        },
+        "summary": "List the archives of a source",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/upload": {
+      "post": {
+        "description": "Send a ZIP archive of code (the raw body, `Content-Type: application/zip`).\n\nThe archive is checked before it is kept: relative and portable names, no\nlinks or special files, no encryption, and limits on its size, number of\nfiles and compression ratio. Sending the same archive again keeps one copy\nand makes it the latest archive of the source again.",
+        "operationId": "upload_archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "The ZIP archive itself, as the raw request body.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveOut"
+                }
+              }
+            },
+            "description": "This archive was already kept."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "ARCHIVE_INVALID"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "SOURCE_NOT_FOUND"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "ARCHIVE_TOO_LARGE"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "UNSUPPORTED_MEDIA_TYPE"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "VALIDATION_ERROR"
+          }
+        },
+        "summary": "Upload an archive",
         "tags": [
           "sources"
         ]

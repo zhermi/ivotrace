@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Response
 
-from ivotrace.server.api.deps import SessionDep
+from ivotrace.server.api.deps import SessionDep, SettingsDep
 from ivotrace.server.api.responses import VALIDATION, Cursor, Limit, documented
 from ivotrace.server.api.schemas.common import DEFAULT_LIMIT
 from ivotrace.server.api.schemas.projects import (
@@ -85,7 +85,7 @@ def update_project(project_id: str, body: ProjectUpdate, session: SessionDep) ->
     dependencies=[require(Access.LOCAL)],
     responses=_NOT_FOUND,
 )
-def delete_project(project_id: str, session: SessionDep) -> Response:
+def delete_project(project_id: str, session: SessionDep, settings: SettingsDep) -> Response:
     """Delete a project with its sources, scans and graphs. This cannot be undone."""
-    projects.delete_project(session, project_id)
+    projects.delete_project(session, project_id, settings.data_dir)
     return Response(status_code=204)
