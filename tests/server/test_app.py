@@ -4,6 +4,7 @@ import subprocess
 import sys
 from typing import Any
 
+import pytest
 from fastapi import Query
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -13,6 +14,7 @@ from ivotrace.server import missing_server_modules
 from ivotrace.server.app import create_app
 from ivotrace.server.db import migrate
 from ivotrace.server.errors import ApiError
+from ivotrace.server.services import errors
 from ivotrace.server.settings import ServerSettings
 
 
@@ -60,6 +62,20 @@ def _app_with_test_routes(settings: ServerSettings) -> TestClient:
     def api_error() -> None:
         raise ApiError(409, "THING_TAKEN", "the thing is taken", {"name": "x"})
 
+    @app.get("/api/v1/_test/service-error/{family}")
+    def service_error(family: str) -> None:
+        kinds: dict[str, type[errors.ServiceError]] = {
+            "not-found": errors.NotFoundError,
+            "conflict": errors.ConflictError,
+            "invalid": errors.InvalidRequestError,
+            "too-large": errors.TooLargeError,
+        }
+
+        class ThingError(kinds[family]):  # type: ignore[valid-type,misc]
+            code = "THING_ERROR"
+
+        raise ThingError("the thing failed", thing="x")
+
     @app.get("/api/v1/_test/crash")
     def crash() -> None:
         raise RuntimeError("secret path C:/private/db.sqlite")
@@ -89,6 +105,23 @@ def test_api_errors_keep_their_code_and_details(settings: ServerSettings) -> Non
         "code": "THING_TAKEN",
         "message": "the thing is taken",
         "details": {"name": "x"},
+    }
+
+
+@pytest.mark.parametrize(
+    ("family", "status"),
+    [("not-found", 404), ("conflict", 409), ("invalid", 400), ("too-large", 413)],
+)
+def test_service_errors_get_their_status_code(
+    settings: ServerSettings, family: str, status: int
+) -> None:
+    with _app_with_test_routes(settings) as client:
+        response = client.get(f"/api/v1/_test/service-error/{family}")
+    assert response.status_code == status
+    assert _error(response) == {
+        "code": "THING_ERROR",
+        "message": "the thing failed",
+        "details": {"thing": "x"},
     }
 
 

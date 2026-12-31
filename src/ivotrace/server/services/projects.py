@@ -10,24 +10,29 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ivotrace.server.db.models import Project
+from ivotrace.server.services.errors import ConflictError, NotFoundError
 from ivotrace.server.services.pagination import paginate
 
 UPDATABLE = frozenset({"name", "description", "default_dialect"})
 
 
-class ProjectNotFoundError(LookupError):
+class ProjectNotFoundError(NotFoundError):
     """No project has this id."""
 
+    code = "PROJECT_NOT_FOUND"
+
     def __init__(self, project_id: str) -> None:
-        super().__init__(f"project {project_id} does not exist")
+        super().__init__(f"project {project_id} does not exist", project_id=project_id)
         self.project_id = project_id
 
 
-class ProjectNameTakenError(ValueError):
+class ProjectNameTakenError(ConflictError):
     """Another project already has this name."""
 
+    code = "PROJECT_NAME_TAKEN"
+
     def __init__(self, name: str) -> None:
-        super().__init__(f"a project named {name!r} already exists")
+        super().__init__(f"a project named {name!r} already exists", name=name)
         self.name = name
 
 

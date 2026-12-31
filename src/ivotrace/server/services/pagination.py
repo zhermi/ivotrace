@@ -17,9 +17,16 @@ from typing import Any, Protocol, TypeVar
 from sqlalchemy import Select, and_, or_
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
+from ivotrace.server.services.errors import InvalidRequestError
 
-class InvalidCursorError(ValueError):
+
+class InvalidCursorError(InvalidRequestError):
     """The cursor was not produced by this API."""
+
+    code = "INVALID_CURSOR"
+
+    def __init__(self) -> None:
+        super().__init__("invalid cursor; use the next_cursor of a previous page")
 
 
 class _Keyed(Protocol):
@@ -43,9 +50,9 @@ def decode_cursor(cursor: str) -> tuple[datetime, str]:
         created_at, item_id = json.loads(raw)
         moment = datetime.fromisoformat(created_at)
     except (binascii.Error, ValueError, TypeError, UnicodeDecodeError):
-        raise InvalidCursorError("invalid cursor; use the next_cursor of a previous page") from None
+        raise InvalidCursorError() from None
     if not isinstance(item_id, str) or moment.tzinfo is None:
-        raise InvalidCursorError("invalid cursor; use the next_cursor of a previous page")
+        raise InvalidCursorError()
     return moment, item_id
 
 

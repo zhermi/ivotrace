@@ -14,10 +14,9 @@ from ivotrace.server.api.schemas.projects import (
     ProjectPage,
     ProjectUpdate,
 )
-from ivotrace.server.errors import ApiError, ErrorResponse
+from ivotrace.server.errors import ErrorResponse
 from ivotrace.server.security.access import Access, require
 from ivotrace.server.services import projects
-from ivotrace.server.services.pagination import InvalidCursorError
 
 _INVALID: dict[int | str, dict[str, Any]] = {
     422: {"model": ErrorResponse, "description": "VALIDATION_ERROR"}
@@ -35,14 +34,6 @@ Limit = Annotated[int, Query(ge=1, le=MAX_LIMIT, description="Number of items pe
 Cursor = Annotated[str | None, Query(description="next_cursor of the previous page.")]
 
 
-def _not_found(exc: projects.ProjectNotFoundError) -> ApiError:
-    return ApiError(404, "PROJECT_NOT_FOUND", str(exc), {"project_id": exc.project_id})
-
-
-def _name_taken(exc: projects.ProjectNameTakenError) -> ApiError:
-    return ApiError(409, "PROJECT_NAME_TAKEN", str(exc), {"name": exc.name})
-
-
 @router.get(
     "",
     operation_id="list_projects",
@@ -54,10 +45,7 @@ def list_projects(
     session: SessionDep, limit: Limit = DEFAULT_LIMIT, cursor: Cursor = None
 ) -> ProjectPage:
     """Projects, oldest first, one page at a time."""
-    try:
-        items, next_cursor = projects.list_projects(session, limit=limit, cursor=cursor)
-    except InvalidCursorError as exc:
-        raise ApiError(400, "INVALID_CURSOR", str(exc)) from None
+    items, next_cursor = projects.list_projects(session, limit=limit, cursor=cursor)
     return ProjectPage(items=[ProjectOut.model_validate(p) for p in items], next_cursor=next_cursor)
 
 
@@ -71,12 +59,7 @@ def list_projects(
 )
 def create_project(body: ProjectCreate, session: SessionDep) -> ProjectOut:
     """Create a project; its name must be unique."""
-    try:
-        project = projects.create_project(
-            session, body.name, body.description, body.default_dialect
-        )
-    except projects.ProjectNameTakenError as exc:
-        raise _name_taken(exc) from None
+    project = projects.create_project(session, body.name, body.description, body.default_dialect)
     return ProjectOut.model_validate(project)
 
 
@@ -89,10 +72,7 @@ def create_project(body: ProjectCreate, session: SessionDep) -> ProjectOut:
 )
 def get_project(project_id: str, session: SessionDep) -> ProjectOut:
     """One project."""
-    try:
-        return ProjectOut.model_validate(projects.get_project(session, project_id))
-    except projects.ProjectNotFoundError as exc:
-        raise _not_found(exc) from None
+    return ProjectOut.model_validate(projects.get_project(session, project_id))
 
 
 @router.patch(
@@ -104,12 +84,7 @@ def get_project(project_id: str, session: SessionDep) -> ProjectOut:
 )
 def update_project(project_id: str, body: ProjectUpdate, session: SessionDep) -> ProjectOut:
     """Change the fields given in the body; the others are kept."""
-    try:
-        project = projects.update_project(session, project_id, body.model_dump(exclude_unset=True))
-    except projects.ProjectNotFoundError as exc:
-        raise _not_found(exc) from None
-    except projects.ProjectNameTakenError as exc:
-        raise _name_taken(exc) from None
+    project = projects.update_project(session, project_id, body.model_dump(exclude_unset=True))
     return ProjectOut.model_validate(project)
 
 
@@ -123,8 +98,5 @@ def update_project(project_id: str, body: ProjectUpdate, session: SessionDep) ->
 )
 def delete_project(project_id: str, session: SessionDep) -> Response:
     """Delete a project with its sources, scans and graphs. This cannot be undone."""
-    try:
-        projects.delete_project(session, project_id)
-    except projects.ProjectNotFoundError as exc:
-        raise _not_found(exc) from None
+    projects.delete_project(session, project_id)
     return Response(status_code=204)
