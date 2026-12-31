@@ -209,10 +209,13 @@ def _check_type(info: zipfile.ZipInfo, name: str) -> None:
     if info.flag_bits & 0x1:
         raise ArchiveInvalidError("encrypted entries are not allowed", name)
     if info.create_system == _UNIX:
-        mode = info.external_attr >> 16
-        if mode and not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
-            kind = "symbolic link" if stat.S_ISLNK(mode) else "special file"
-            raise ArchiveInvalidError(f"{kind}s are not allowed", name)
+        # Many tools (Python's zipfile among them) write permissions without
+        # a file type: only an explicit type other than file or folder is refused.
+        file_type = stat.S_IFMT(info.external_attr >> 16)
+        if file_type == stat.S_IFLNK:
+            raise ArchiveInvalidError("symbolic links are not allowed", name)
+        if file_type not in {0, stat.S_IFREG, stat.S_IFDIR}:
+            raise ArchiveInvalidError("special files are not allowed", name)
     elif info.create_system == _MSDOS and info.external_attr & _WINDOWS_REPARSE_POINT:
         raise ArchiveInvalidError("symbolic links are not allowed", name)
 
