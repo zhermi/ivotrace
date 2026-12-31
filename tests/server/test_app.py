@@ -11,6 +11,7 @@ from sqlalchemy import text
 from ivotrace import __version__
 from ivotrace.server import missing_server_modules
 from ivotrace.server.app import create_app
+from ivotrace.server.db import migrate
 from ivotrace.server.errors import ApiError
 from ivotrace.server.settings import ServerSettings
 
@@ -132,7 +133,11 @@ def test_the_engine_and_the_cli_never_import_the_server_dependencies() -> None:
 def test_ready(client: TestClient) -> None:
     response = client.get("/api/v1/ready")
     assert response.status_code == 200
-    assert response.json() == {"status": "ready", "database": "ok", "schema_revision": "0001"}
+    assert response.json() == {
+        "status": "ready",
+        "database": "ok",
+        "schema_revision": migrate.head_revision(),
+    }
 
 
 def test_not_ready_when_the_schema_is_behind(client: TestClient) -> None:
@@ -143,7 +148,7 @@ def test_not_ready_when_the_schema_is_behind(client: TestClient) -> None:
     assert response.status_code == 503
     error = _error(response)
     assert error["code"] == "NOT_READY"
-    assert error["details"] == {"current": None, "expected": "0001"}
+    assert error["details"] == {"current": None, "expected": migrate.head_revision()}
 
 
 def test_the_server_migrates_its_database_at_startup(settings: ServerSettings) -> None:

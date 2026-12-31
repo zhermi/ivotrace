@@ -45,6 +45,19 @@ variable, `config.toml` in the instance directory, the default.
 | `host` | `--host` | `IVOTRACE_HOST` | `127.0.0.1` |
 | `port` | `--port` | `IVOTRACE_PORT` | `8000` |
 | `unsafe_no_auth` | `--unsafe-no-auth` | `IVOTRACE_UNSAFE_NO_AUTH` | `false` |
+| `scan_workers` | | `IVOTRACE_SCAN_WORKERS` | `2` scans at the same time |
+| `scan_timeout` | | `IVOTRACE_SCAN_TIMEOUT` | `1800` seconds |
+| `scan_memory_limit` | | `IVOTRACE_SCAN_MEMORY_LIMIT` | `2GiB` |
+| `max_upload_size` | | `IVOTRACE_MAX_UPLOAD_SIZE` | `200MiB` per archive |
+| `max_extracted_size` | | `IVOTRACE_MAX_EXTRACTED_SIZE` | `2GiB` of files per archive |
+| `max_file_size` | | `IVOTRACE_MAX_FILE_SIZE` | `20MiB` per file |
+| `max_archive_files` | | `IVOTRACE_MAX_ARCHIVE_FILES` | `50000` files per archive |
+| `max_compression_ratio` | | `IVOTRACE_MAX_COMPRESSION_RATIO` | `100` (extracted size / compressed size of a file) |
+
+Sizes are numbers of bytes or strings with a unit: `MiB` and `GiB` are powers
+of 1024, `MB` and `GB` powers of 1000. The scan and archive limits apply to
+uploaded archives and server scans, which are being developed: they have no
+effect yet.
 
 Example `config.toml`:
 

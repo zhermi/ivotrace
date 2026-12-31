@@ -21,8 +21,9 @@ from ivotrace.server.db.models import (
     Project,
     Scan,
     Source,
+    SourceArchive,
 )
-from ivotrace.server.db.session import create_db_engine
+from ivotrace.server.db.session import create_db_engine, session_factory
 from ivotrace.server.services.graphs import store_graph
 from tests.conftest import CORPUS_SQL
 from tests.server.conftest import make_scan
@@ -35,7 +36,7 @@ def test_an_empty_database_is_migrated_to_the_models(database_url: str) -> None:
         assert before.current is None
         after = migrate.upgrade(engine)
         assert after.up_to_date
-        assert after.current == "0001"
+        assert after.current == "0002"
         with engine.connect() as connection:
             context = MigrationContext.configure(connection, opts={"compare_type": True})
             assert compare_metadata(context, Base.metadata) == []
@@ -55,8 +56,69 @@ def test_migrations_ship_in_the_package() -> None:
     assert (MIGRATIONS / "env.py").is_file()
     assert (MIGRATIONS / "script.py.mako").is_file()
     assert sorted(p.name for p in (MIGRATIONS / "versions").glob("*.py")) == [
-        "0001_initial_schema.py"
+        "0001_initial_schema.py",
+        "0002_scan_jobs_and_archives.py",
     ]
+
+
+def _no_difference_with_the_models(engine: Engine) -> None:
+    with engine.connect() as connection:
+        context = MigrationContext.configure(connection, opts={"compare_type": True})
+        assert compare_metadata(context, Base.metadata) == []
+
+
+def test_migration_0002_keeps_the_data_of_a_0001_database(database_url: str) -> None:
+    engine = create_db_engine(database_url)
+    try:
+        assert migrate.upgrade(engine, "0001").current == "0001"
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO projects (id, name, description, created_at, updated_at) "
+                    "VALUES ('p1', 'warehouse', '', :now, :now)"
+                ),
+                {"now": "2026-12-25 09:00:00"},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO sources (id, project_id, name, kind, config, created_at, "
+                    "updated_at) VALUES ('s1', 'p1', 'sql', 'upload', '{}', :now, :now)"
+                ),
+                {"now": "2026-12-25 09:00:00"},
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO scans (id, source_id, status, source_commit, created_at, log) "
+                    "VALUES ('c1', 's1', 'succeeded', 'abc123', :now, 'done')"
+                ),
+                {"now": "2026-12-25 09:00:00"},
+            )
+
+        assert migrate.upgrade(engine).current == "0002"
+        _no_difference_with_the_models(engine)
+        with session_factory(engine)() as session:
+            stored = session.get(Scan, "c1")
+            assert stored is not None
+            assert (stored.revision, stored.status, stored.log) == ("abc123", "succeeded", "done")
+            assert (stored.options, stored.log_truncated, stored.error_code) == ({}, False, None)
+            assert stored.source.archives == []
+    finally:
+        engine.dispose()
+
+
+def test_an_archive_is_recorded_once_per_source(session: Session) -> None:
+    scan_row = make_scan(session)
+    values = {"sha256": "a" * 64, "size": 10, "extracted_size": 20, "file_count": 1}
+    session.add(SourceArchive(source_id=scan_row.source_id, **values))
+    session.commit()
+    session.add(SourceArchive(source_id=scan_row.source_id, **values))
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+    other = make_scan(session, "other")
+    session.add(SourceArchive(source_id=other.source_id, **values))
+    session.commit()  # the same bytes in another source are another archive
 
 
 def test_timestamps_are_utc_and_timezone_aware(session: Session) -> None:
@@ -115,11 +177,16 @@ def _graph() -> ProvenanceGraph:
     return scan(CORPUS_SQL / "joins")
 
 
-def test_deleting_a_project_deletes_its_sources_scans_and_graphs(session: Session) -> None:
+def test_deleting_a_project_deletes_its_sources_archives_scans_and_graphs(session: Session) -> None:
     kept = make_scan(session, "kept")
     removed = make_scan(session, "removed")
     for item in (kept, removed):
         store_graph(session, item.id, _graph())
+        session.add(
+            SourceArchive(
+                source_id=item.source_id, sha256="b" * 64, size=1, extracted_size=1, file_count=1
+            )
+        )
     session.commit()
 
     session.delete(removed.source.project)
@@ -134,3 +201,4 @@ def test_deleting_a_project_deletes_its_sources_scans_and_graphs(session: Sessio
         assert count(model, kept.id) > 0
     assert session.scalar(select(func.count()).select_from(Scan)) == 1
     assert session.scalar(select(func.count()).select_from(Source)) == 1
+    assert session.scalar(select(func.count()).select_from(SourceArchive)) == 1
