@@ -79,21 +79,23 @@ async def _api_error(request: Request, exc: Exception) -> JSONResponse:
     return error_response(exc.status_code, exc.code, exc.message, exc.details)
 
 
-def _service_status(exc: ServiceError) -> int:
-    if isinstance(exc, NotFoundError):
+def service_status(exc: ServiceError | type[ServiceError]) -> int:
+    """HTTP status of a service error (or error class)."""
+    kind = exc if isinstance(exc, type) else type(exc)
+    if issubclass(kind, NotFoundError):
         return 404
-    if isinstance(exc, ConflictError):
+    if issubclass(kind, ConflictError):
         return 409
-    if isinstance(exc, TooLargeError):
+    if issubclass(kind, TooLargeError):
         return 413
-    if isinstance(exc, InvalidRequestError):
+    if issubclass(kind, InvalidRequestError):
         return 400
     return 500
 
 
 async def _service_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ServiceError)
-    return error_response(_service_status(exc), exc.code, exc.message, exc.details)
+    return error_response(service_status(exc), exc.code, exc.message, exc.details)
 
 
 async def _validation_error(request: Request, exc: Exception) -> JSONResponse:

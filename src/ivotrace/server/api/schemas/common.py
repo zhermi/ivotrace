@@ -6,6 +6,8 @@ from typing import Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ivotrace.parsers.sql.dialects import UnknownDialectError, canonical_dialect
+
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 500
 
@@ -25,3 +27,13 @@ class Page(BaseModel, Generic[ItemT]):
     next_cursor: str | None = Field(
         description="Cursor of the next page, or null on the last page."
     )
+
+
+def check_dialect(value: str | None) -> str | None:
+    """Validator: the canonical name of a SQL dialect, or ``None``."""
+    if value is None:
+        return None
+    try:
+        return canonical_dialect(value)
+    except UnknownDialectError as exc:
+        raise ValueError(str(exc)) from None

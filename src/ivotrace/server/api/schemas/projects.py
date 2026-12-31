@@ -7,8 +7,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from ivotrace.parsers.sql.dialects import UnknownDialectError, canonical_dialect
-from ivotrace.server.api.schemas.common import ApiModel, Page
+from ivotrace.server.api.schemas.common import ApiModel, Page, check_dialect
 from ivotrace.server.db.models import NAME_LENGTH
 
 ProjectName = Annotated[
@@ -18,15 +17,6 @@ Description = Annotated[str, StringConstraints(max_length=10_000)]
 DIALECT_HELP = "SQL dialect used when a source does not set one, e.g. 'oracle' or 'tsql'."
 
 
-def _dialect(value: str | None) -> str | None:
-    if value is None:
-        return None
-    try:
-        return canonical_dialect(value)
-    except UnknownDialectError as exc:
-        raise ValueError(str(exc)) from None
-
-
 class ProjectCreate(ApiModel):
     """A new project."""
 
@@ -34,7 +24,7 @@ class ProjectCreate(ApiModel):
     description: Description = ""
     default_dialect: str | None = Field(default=None, description=DIALECT_HELP)
 
-    _check_dialect = field_validator("default_dialect")(_dialect)
+    _check_dialect = field_validator("default_dialect")(check_dialect)
 
 
 class ProjectUpdate(ApiModel):
@@ -44,7 +34,7 @@ class ProjectUpdate(ApiModel):
     description: Description | None = None
     default_dialect: str | None = Field(default=None, description=DIALECT_HELP)
 
-    _check_dialect = field_validator("default_dialect")(_dialect)
+    _check_dialect = field_validator("default_dialect")(check_dialect)
 
     @field_validator("name", "description")
     @classmethod

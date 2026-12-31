@@ -58,7 +58,7 @@ def decode_cursor(cursor: str) -> tuple[datetime, str]:
 
 def paginate(
     session: Session,
-    query: Select[tuple[ItemT]],
+    query: Select[ItemT],
     created_at: InstrumentedAttribute[datetime],
     item_id: InstrumentedAttribute[str],
     *,
